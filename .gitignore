@@ -7,3 +7,11 @@ __pycache__/
 filestore/
 *.dump
 *.sql
+
+# Parcial 4: addon de terceros con licencia OPL-1 (no se publica) y secretos
+addons/pe_edi_sunat/
+addons/l10n_pe_accounting_pro/
+*.pfx
+*.key
+*.crt
+*.bak
