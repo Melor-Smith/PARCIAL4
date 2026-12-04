@@ -1,4 +1,4 @@
-# Parcial 3 – Despliegue de Odoo 18 en servidor local
+# Odoo 18 en servidor local – Parcial 3 (despliegue) y Parcial 4 (plugin SUNAT)
 
 Curso: Arquitectura de Software – UNAS
 
@@ -9,6 +9,9 @@ Curso: Arquitectura de Software – UNAS
 - Herrera Isidro, Franco Andre
 
 ## Qué contiene
+- **Parcial 3:** despliegue de Odoo 18 (secciones A y B de abajo).
+- **Parcial 4:** facturación electrónica SUNAT sobre ese mismo despliegue, con un addon externo. Guía en [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md) (sección C de este README).
+
 Odoo 18.0 levantado de dos formas, ambas verificadas (app Ventas + cotización en PDF):
 
 | Modo | Puerto | Base de datos |
@@ -153,9 +156,31 @@ Si aparece un aviso "Unable to find Wkhtmltopdf", **reiniciar Odoo** (Odoo detec
 
 ---
 
+## C. Parcial 4: facturación electrónica SUNAT (addon `l10n_pe_accounting_pro`)
+
+Se agrega al despliegue con Docker (modo A) el addon `l10n_pe_accounting_pro`, con los módulos `pe_edi_sunat` y `l10n_pe_accounting_pro`. Odoo genera el XML UBL 2.1 de la factura, lo firma, lo envía a SUNAT Beta y guarda el CDR.
+
+**El addon no está en este repositorio** (licencia OPL-1): se descarga aparte y se copia a `addons/`. Las carpetas `addons/pe_edi_sunat/` y `addons/l10n_pe_accounting_pro/` están en el `.gitignore`.
+
+Ejecutar en la terminal de Ubuntu (WSL). Resumen (los pasos completos están en [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md)):
+```bash
+cd odoo-despliegue-unas
+git clone -b 18.0 https://github.com/luissalvador1987/l10n_pe_accounting_pro.git ../sunat-addon
+git -C ../sunat-addon checkout d9318da      # versión probada
+cp -r ../sunat-addon/pe_edi_sunat ../sunat-addon/l10n_pe_accounting_pro addons/
+bash scripts/fix_ascii_xml.sh        # corrección de tildes para el validador de Nubefact
+docker compose up -d
+docker compose restart odoo
+```
+Luego, en Odoo: instalar los módulos, dar permisos, cargar un certificado de prueba, configurar SUNAT Beta y emitir la factura.
+
+---
+
 ## Estructura del repositorio
 - `docker-compose.yml`, `.env.example` – despliegue con Docker
-- `addons/` – carpeta montada en `/mnt/extra-addons` (módulos del Parcial 4)
+- `addons/` – carpeta montada en `/mnt/extra-addons` (aquí se copia el addon del Parcial 4; no se sube)
+- `scripts/fix_ascii_xml.sh` – corrección de tildes en el XML (Parcial 4)
+- `docs/PARCIAL4_SUNAT.md` – guía paso a paso del Parcial 4
 - `odoo.conf.example` – plantilla de configuración para el modo B
 - `docs/INCIDENCIAS.md` – problemas encontrados y soluciones
 - `docs/capturas/` – evidencias
