@@ -1,0 +1,14 @@
+Respuesta del OSE Nubefact (demo) a 10-nota-debito_FD10-00000001.xml - 04/12/2026
+
+1) Primer envío: ACEPTADO.
+   "La Nota de Débito Electrónica FD10-00000001 ha sido ACEPTADA", ResponseCode 0,
+   DocumentTypeCode 08, IssueTime 15:21:03. Evidencia: captura de pantalla del integrante
+   (docs/capturas/parcial4). El texto completo no se copió en ese momento.
+
+2) Reenvío del mismo archivo (solo para copiar el texto): RECHAZADO por duplicado.
+   Código error: 1033
+   El comprobante fue registrado previamente con otros datos
+
+Lectura: el 1033 confirma que FD10-00000001 ya quedó registrado en Nubefact con el primer
+envío. El hash del XML es LGeZ1uLcrulbyjM5SXIrVOm8oM6iUvNX60DgHhtiK3E= (igual en Odoo y en
+el CDR de SUNAT Beta, ver ../README.md).

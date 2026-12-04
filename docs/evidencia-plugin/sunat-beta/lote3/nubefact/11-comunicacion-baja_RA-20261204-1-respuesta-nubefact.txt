@@ -1,0 +1,10 @@
+Respuesta del OSE Nubefact (demo) a 11-comunicacion-baja_RA-20261204-1.xml - 04/12/2026
+
+ACEPTADO.
+"La Comunicación de Baja RA-20261204-1 ha sido ACEPTADA", ResponseCode 0,
+DocumentTypeCode RA.
+DocumentHash visto en la captura: 18uowZbcOuYjYwc+JIwuBhA+OPmUku0DlEp/XVazAUg=
+(igual al de Odoo y al del CDR de SUNAT Beta, ver ../README.md).
+
+Evidencia: captura de pantalla del integrante (docs/capturas/parcial4). No se reenvía para
+copiar el texto porque Nubefact rechaza el duplicado con el error 1033 (ver caso 10).

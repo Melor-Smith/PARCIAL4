@@ -50,7 +50,7 @@ Medido en la base `odoo_docker` el 03/12/2026, con el plugin instalado:
 | Valor nuevo en una columna existente | 1 | `account_move.l10n_pe_edi_state` = `cancelled` (`selection_add`) |
 | Vistas heredadas o nuevas | **8** | 6 heredan vistas del addon o de Odoo (factura, diario, ajustes, guía de remisión, pestaña de Contabilidad Pro y el PDF); 2 son propias (lista y formulario de bajas) |
 | Campos restringidos | 4 | Clave SOL, secreto GRE, contraseña y archivo del certificado: solo el Administrador de Facturación Electrónica |
-| Otros registros | 6 | 1 menú, 1 acción, 2 reglas de acceso, 1 formato de papel, el grupo SUNAT para el administrador |
+| Otros registros | 8 | 1 menú, 1 acción, 2 reglas de acceso, 1 formato de papel, 2 secuencias (RA y RC), el grupo SUNAT para el administrador; además un índice único que impide repetir un identificador RA o RC |
 
 Consultas usadas:
 
@@ -80,6 +80,7 @@ el núcleo quedan como antes: eso es lo que significa que el plugin es independi
 
 | Carpeta | Contenido |
 |---|---|
+| `sunat-beta/` | **XML, CDR (código 0) y PDF de F009-00000001**, aceptada por SUNAT Beta: el mismo documento |
 | `xml-prevalidacion/` | Lote 1: 8 XML (series F099/B099) validados en Nubefact; ver `docs/VALIDACION.md` |
 | `xml-lote2/` | Lote 2: 9 XML (F098/B098, FC98, FD98, RA, RC, guía T098) |
 | `pdf/` | Representación impresa de 3 casos del lote 2 (factura, gratuita, detracción en dólares). Son muestras generadas aparte, sin el teléfono ni el correo de la empresa de ejemplo: su hash no es el de los XML enviados a Nubefact |

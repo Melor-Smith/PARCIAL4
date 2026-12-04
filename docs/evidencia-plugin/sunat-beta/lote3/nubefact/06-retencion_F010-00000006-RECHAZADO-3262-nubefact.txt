@@ -1,0 +1,14 @@
+Respuesta del OSE Nubefact (demo) al subir 06-retencion_F010-00000006.xml - 04/12/2026
+
+Código error: 3262
+Si existe retencion de IGV en el comprobante, el receptor debe ser un Agente de Retención
+
+Lectura:
+- El XML es el mismo que SUNAT Beta aceptó con CDR 0 (hash ODv42vEHxLoLMWk2NyEVUr6MBIeaXkM+ukUWDktbvi0=).
+- La estructura de la retención es correcta (cac:AllowanceCharge, código 62 del catálogo 53,
+  factor 0.03, monto 35.40 sobre base 1180.00 PEN).
+- El receptor es el cliente de prueba "AGENTE RETENEDOR DE PRUEBA S.A.C.", RUC 20601122333:
+  un RUC ficticio con dígito verificador válido que NO figura en el padrón real de
+  agentes de retención de SUNAT.
+- Nubefact contrasta el RUC del receptor con ese padrón (regla 3262); SUNAT Beta no lo hace.
+  Por eso un validador acepta y el otro rechaza el mismo archivo.
