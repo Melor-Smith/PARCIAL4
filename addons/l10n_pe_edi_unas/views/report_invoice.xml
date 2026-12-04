@@ -20,6 +20,11 @@
                         <div>
                             <strong>Forma de pago:</strong> <span t-out="sunat['forma_pago']"/>
                         </div>
+                        <div t-if="sunat['retencion']">
+                            <strong>Retención del IGV (3 %) a cargo del cliente:</strong>
+                            <span t-out="sunat['retencion']['importe']"
+                                  t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                        </div>
                         <t t-if="sunat['cuotas']">
                             <div>
                                 <strong>Monto neto pendiente de pago:</strong>

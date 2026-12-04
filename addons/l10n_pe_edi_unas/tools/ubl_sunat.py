@@ -35,6 +35,8 @@ LEYENDA_DETRACCION = ('2006', 'Operación sujeta a detracción')
 LEYENDA_GRATUITA = ('1002', 'TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE')
 # Catálogo 59 (medios de pago): 001 = Depósito en cuenta.
 MEDIO_PAGO_DEPOSITO = '001'
+# Catálogo 53 (cargos, descuentos y otras deducciones): 62 = Retención del IGV.
+CODIGO_RETENCION_IGV = '62'
 
 CABECERA_ISO_8859_1 = b"<?xml version='1.0' encoding='ISO-8859-1' standalone='no'?>\n"
 
@@ -152,6 +154,27 @@ def aplicar_forma_pago(root, moneda, cuotas, detraccion=None):
     # Orden del esquema UBL: PaymentMeans y luego PaymentTerms, donde estaba el del addon.
     for desplazamiento, nodo in enumerate(nuevos):
         root.insert(posicion + desplazamiento, nodo)
+    return root
+
+
+def aplicar_retencion(root, moneda, retencion):
+    """Retención del IGV que hará el cliente (agente de retención): cac:AllowanceCharge con el
+    código 62 del Catálogo 53, la tasa, el monto y la base. Va después de la forma de pago y
+    antes de cac:TaxTotal (orden del esquema UBL). El monto neto pendiente de las cuotas ya
+    debe venir sin la retención (R.S. 193-2020/SUNAT).
+
+    :param retencion: dict con tasa (0.03), importe y base, en la moneda del comprobante.
+    """
+    if any(codigo.text == CODIGO_RETENCION_IGV for codigo in root.iter(_cbc('AllowanceChargeReasonCode'))):
+        return root
+    cargo = _nuevo(root, _cac('AllowanceCharge'))
+    _nuevo(cargo, _cbc('ChargeIndicator'), 'false')
+    _nuevo(cargo, _cbc('AllowanceChargeReasonCode'), CODIGO_RETENCION_IGV, listAgencyName='PE:SUNAT',
+           listName='Cargo/descuento', listURI='urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo53')
+    _nuevo(cargo, _cbc('MultiplierFactorNumeric'), '%.2f' % retencion['tasa'])
+    _nuevo(cargo, _cbc('Amount'), _importe(retencion['importe']), currencyID=moneda)
+    _nuevo(cargo, _cbc('BaseAmount'), _importe(retencion['base']), currencyID=moneda)
+    root.find(_cac('TaxTotal')).addprevious(cargo)
     return root
 
 

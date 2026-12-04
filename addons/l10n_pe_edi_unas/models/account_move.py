@@ -13,6 +13,9 @@ from .seguridad import _exigir_usuario_sunat
 
 
 ZONA_PERU = 'America/Lima'
+# Régimen de retenciones del IGV (R.S. 037-2002/SUNAT): 3 % sobre operaciones mayores a S/ 700.
+TASA_RETENCION = 0.03
+MINIMO_RETENCION_PEN = 700.0
 
 
 class AccountMove(models.Model):
@@ -85,11 +88,29 @@ class AccountMove(models.Model):
                 gratuitas[numero] = (linea.price_unit, linea.quantity)
         return gratuitas
 
-    def _l10n_pe_edi_unas_cuotas_netas(self, detraccion):
-        """Cuotas con la detracción descontada: SUNAT pide el monto neto pendiente de pago.
-        La detracción se descuenta desde la primera cuota (el cliente la deposita al pagar)."""
+    def _l10n_pe_edi_unas_retencion(self, detraccion):
+        """Retención del IGV que hará el cliente, o None (régimen de retenciones, R.S. 037-2002/SUNAT):
+        el cliente es agente de retención (dato de l10n_pe_accounting_pro), el importe de la
+        operación supera S/ 700 y la operación no está sujeta a detracción (si lo está, no se
+        retiene). Tasa: 3 % del importe total, en la moneda del comprobante."""
+        self.ensure_one()
+        cliente = self.partner_id.commercial_partner_id
+        if (detraccion or self.move_type != 'out_invoice' or self.l10n_latam_document_type_id.code != '01'
+                or not cliente.l10n_pe_is_withholding_agent):
+            return None
+        total_pen = self.currency_id._convert(self.amount_total, self.env.ref('base.PEN'), self.company_id,
+                                              self.invoice_date or fields.Date.context_today(self))
+        if total_pen <= MINIMO_RETENCION_PEN:
+            return None
+        return {'tasa': TASA_RETENCION, 'base': self.amount_total,
+                'importe': self.currency_id.round(self.amount_total * TASA_RETENCION)}
+
+    def _l10n_pe_edi_unas_cuotas_netas(self, detraccion, retencion=None):
+        """Cuotas con la detracción y la retención descontadas: SUNAT pide el monto neto pendiente
+        de pago. Se descuentan desde la primera cuota (el cliente deposita o retiene al pagar)."""
         cuotas = self._l10n_pe_edi_unas_cuotas_brutas()
-        por_descontar = detraccion['importe_documento'] if detraccion else 0.0
+        por_descontar = ((detraccion['importe_documento'] if detraccion else 0.0)
+                         + (retencion['importe'] if retencion else 0.0))
         netas = []
         for fecha, importe in cuotas:
             descuento = min(importe, por_descontar)
@@ -130,9 +151,13 @@ class AccountMove(models.Model):
             if detraccion:
                 ubl_sunat.marcar_detraccion(root)
                 cambios.append('detracción %s %.2f%%' % (detraccion['codigo'], detraccion['porcentaje']))
-            cuotas = self._l10n_pe_edi_unas_cuotas_netas(detraccion)
+            retencion = self._l10n_pe_edi_unas_retencion(detraccion)
+            cuotas = self._l10n_pe_edi_unas_cuotas_netas(detraccion, retencion)
             ubl_sunat.aplicar_forma_pago(root, self.currency_id.name, cuotas, detraccion)
             cambios.append('forma de pago %s' % ('Crédito, %d cuota(s)' % len(cuotas) if cuotas else 'Contado'))
+            if retencion:
+                ubl_sunat.aplicar_retencion(root, self.currency_id.name, retencion)
+                cambios.append('retención del IGV %.2f' % retencion['importe'])
 
         certificado = self.company_id.l10n_pe_edi_certificate_id
         llave, x509 = certificado.get_private_key_and_certificate()
@@ -159,12 +184,13 @@ class AccountMove(models.Model):
         importe en letras. Los mismos datos que van en el XML."""
         self.ensure_one()
         datos = {'hora': self.l10n_pe_edi_issue_time, 'cuotas': [], 'pendiente': 0.0,
-                 'detraccion': None, 'gratuitas': 0.0, 'soles': self.env.ref('base.PEN'),
+                 'detraccion': None, 'retencion': None, 'gratuitas': 0.0, 'soles': self.env.ref('base.PEN'),
                  'letras': amount_to_words(self.amount_total, self.currency_id.name)}
         es_factura = self.l10n_latam_document_type_id.code == '01'
         detraccion = self._l10n_pe_edi_unas_detraccion_impresion() if es_factura else None
         if es_factura:
-            cuotas = self._l10n_pe_edi_unas_cuotas_netas(detraccion)
+            datos['retencion'] = self._l10n_pe_edi_unas_retencion(detraccion)
+            cuotas = self._l10n_pe_edi_unas_cuotas_netas(detraccion, datos['retencion'])
             datos['cuotas'] = [(numero, fecha, importe) for numero, (fecha, importe) in enumerate(cuotas, 1)]
             datos['pendiente'] = sum(importe for _fecha, importe in cuotas)
         datos['forma_pago'] = 'Crédito' if datos['cuotas'] else 'Contado'
