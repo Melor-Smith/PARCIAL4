@@ -1,74 +1,111 @@
 # Parcial 4 – Facturación electrónica SUNAT en Odoo 18 (Docker)
 
-Requisitos: el despliegue con Docker del README (secciones A) funcionando, con la base `odoo_docker` y país Perú. Todos los comandos se ejecutan desde la raíz del repositorio (`odoo-despliegue-unas`).
+Guía paso a paso para levantar Odoo con el addon SUNAT y nuestro plugin, configurar una empresa
+de ejemplo y emitir comprobantes. La arquitectura está en [`ARQUITECTURA_PLUGIN.md`](ARQUITECTURA_PLUGIN.md)
+y las pruebas en [`VALIDACION.md`](VALIDACION.md).
 
-> Esta es una guía de demostración: usa el ambiente **Beta** de SUNAT y el validador **OSE-demo** de Nubefact, que no tienen validez legal. El puerto 8070 queda abierto a toda la red y no se deben usar contraseñas ni certificados reales.
+> **Caso de ejemplo con validación técnica real.** Se usa SUNAT **Beta** (ambiente oficial de
+> pruebas) y el **OSE-demo de Nubefact** (OSE autorizado por SUNAT): aplican las mismas reglas
+> que producción, pero la empresa es de ejemplo y los comprobantes no tienen efecto tributario.
+> No usar contraseñas ni certificados reales.
 
-## 1. Descargar el addon y copiarlo a `addons/`
-El addon tiene licencia OPL-1 y **no se sube a este repositorio**.
+## 1. Clonar con el addon (submódulo)
 ```bash
-git clone -b 18.0 https://github.com/luissalvador1987/l10n_pe_accounting_pro.git ../sunat-addon
-cp -r ../sunat-addon/pe_edi_sunat ../sunat-addon/l10n_pe_accounting_pro addons/
-ls addons        # deben verse las dos carpetas
+git clone --recurse-submodules <URL-DEL-REPO> odoo-despliegue-unas
+cd odoo-despliegue-unas
+# Si ya se clonó sin --recurse-submodules:
+git submodule update --init
+ls terceros/l10n_pe_accounting_pro      # deben verse pe_edi_sunat y l10n_pe_accounting_pro
 ```
+El addon (de luissalvador1987, uso autorizado por el autor a través del docente) **no se copia**
+en este repositorio: `terceros/` es un submódulo de Git fijado al commit `d9318da`, el que se probó.
 
-## 2. Corrección de tildes (evita el error 2335 de Nubefact)
-El addon original escribe el XML en UTF-8 con tildes directas, y el validador de Nubefact responde «2335 – documento alterado» aunque la firma sea correcta. El script cambia una línea de `addons/pe_edi_sunat/models/account_move.py` para escribir el XML en ASCII (tildes como `&#225;`) con declaración ISO-8859-1. La firma no cambia.
+## 2. Claves y arranque (un solo comando)
 ```bash
-bash scripts/fix_ascii_xml.sh
-```
-El script hace una copia `.bak`, avisa si el cambio ya estaba aplicado y no toca nada si no encuentra la línea esperada.
-
-## 3. Reiniciar Odoo y comprobar librerías
-```bash
+cp .env.example .env
+nano .env          # poner claves propias en POSTGRES_PASSWORD, ODOO_MASTER_PASSWORD y ODOO_ADMIN_PASSWORD
 docker compose up -d
-docker compose exec odoo python3 -c "import cryptography, OpenSSL, lxml, qrcode; print('ok')"    # debe imprimir ok
-docker compose restart odoo
+docker compose logs -f odoo      # esperar "HTTP service (werkzeug) running" (3 a 6 min la primera vez)
 ```
+En el primer arranque, `config/iniciar.sh`:
+1. crea la base `odoo_docker`;
+2. la deja peruana (idioma es_PE, PEN, plan contable PCGE, IGV 18 %);
+3. instala el plugin `l10n_pe_edi_unas`, que arrastra `pe_edi_sunat` y `l10n_pe_accounting_pro`;
+4. quita el autocompletado de empresas;
+5. configura `report.url` para que el PDF salga con estilos.
 
-## 4. Instalar los módulos
-En Odoo: Aplicaciones → Actualizar lista de aplicaciones (modo desarrollador) → buscar «SUNAT» / «Perú» → activar `pe_edi_sunat` y `l10n_pe_accounting_pro`.
+Entrar a **http://localhost:8070**: usuario `admin`, clave `ODOO_ADMIN_PASSWORD`. El menú
+"Facturación Electrónica SUNAT" ya aparece: el plugin le da el grupo al administrador.
 
-## 5. Permisos
-Ajustes → Usuarios y empresas → Usuarios → tu usuario administrador → sección *Other* → **Facturación Electrónica SUNAT = Administrador de Facturación Electrónica**. Sin esto no aparece el menú.
-
-## 6. Certificado de prueba
-SUNAT Beta no exige un certificado registrado, basta uno autofirmado (cambia `<CLAVE>`; **no subir estos archivos**):
+## 3. Certificado de prueba
+SUNAT Beta acepta un certificado autofirmado. En WSL o Git Bash (cambiar `<CLAVE>`; **estos
+archivos no se suben**: están en `.gitignore`):
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -keyout test.key -out test.crt -days 365 -subj "/CN=PRUEBA SUNAT BETA"
 openssl pkcs12 -export -out test.pfx -inkey test.key -in test.crt -passout pass:<CLAVE>
 ```
-Facturación Electrónica SUNAT → Configuración → Certificados digitales → Nuevo: elegir la empresa, subir `test.pfx`, escribir la clave, marcar *Es de prueba (autofirmado)* y pulsar *Validar certificado* (debe quedar «Vigente»).
+Facturación Electrónica SUNAT → Configuración → Certificados digitales → Nuevo: subir `test.pfx`,
+escribir la clave, marcar *Es de prueba* y pulsar *Validar certificado* (debe quedar "Vigente").
 
-## 7. Ajustes de SUNAT
-Facturación Electrónica SUNAT → Configuración → Ajustes: ambiente **Beta / Homologación**, certificado activo, usuario SOL `MODDATOS` y la contraseña de pruebas del manual de SUNAT.
+## 4. Ajustes de SUNAT
+Facturación Electrónica SUNAT → Configuración → Ajustes: ambiente **Beta / Homologación**,
+certificado activo, **Usuario SOL** `MODDATOS` y **Clave SOL** `moddatos` (cada uno en su campo).
 
-## 8. Empresa, cliente y serie
-- Empresa: nombre `ABC SOFTWARE CORP S.A.C.`, RUC `20600695771` (RUC de demostración).
-- Cliente: `BODEGA EL NANDU S.A.C.`, RUC `20123456786`, dirección `Av. José Gálvez N° 123` (con tilde y «°» a propósito, para probar el XML).
-- Facturación → Configuración → Diarios → «Facturas de cliente»: marcar *Usa documentos* y Serie SUNAT `F001`.
+## 5. Empresa, cliente y diarios
+- **Empresa:** `ABC SOFTWARE CORP S.A.C.`, RUC `20600695771` (de demostración), con dirección y,
+  si se quiere el ubigeo en el XML, el **distrito**. Teléfono y correo ficticios: salen en el PDF.
+- **Cliente:** `BODEGA EL NANDU S.A.C.`, RUC `20123456786`, dirección `Av. José Gálvez N° 123`
+  (con tilde y "°" a propósito).
+- **Diario de facturas:** Facturación → Configuración → Diarios → marcar *Usa documentos*,
+  Serie SUNAT `F009`, Serie para notas de crédito `FC09` y Serie para notas de débito `FD09`.
+- **Diario de boletas** (opcional): uno aparte con serie `B009`, `BC09` y `BD09`.
 
-## 9. Emitir y enviar
-Facturación → Clientes → Facturas → Nuevo: cliente, tipo (01) Factura, una línea con IGV 18 % → Confirmar → **Generar y enviar a SUNAT**. En la pestaña SUNAT debe quedar *Aceptado por SUNAT*, CDR código 0, y se pueden descargar el XML y el CDR.
+Usar series nuevas: el OSE-demo de Nubefact recuerda cada número por RUC (error 1033).
 
-Los archivos se descargan siempre como `l10n_pe_edi_xml_file.xml` y `l10n_pe_edi_cdr_file.zip` (es normal; el módulo no indica el nombre al navegador). Los nombres de SUNAT están en el registro técnico y dentro del .zip del CDR.
+## 6. Emitir y enviar
+Facturación → Clientes → Facturas → Nuevo → cliente, una línea con IGV 18 % → **Confirmar** →
+**Generar y enviar a SUNAT**. En la pestaña **SUNAT** debe quedar *Aceptado por SUNAT*, CDR
+código 0, la forma de pago y el hash.
 
-## 10. Validar el XML en Nubefact
-1. Abrir https://probar-xml.nubefact.com
-2. Pegar el contenido del XML descargado, dejar **Firmar sin marcar** y pulsar ENVIAR.
-3. No usar el botón *BeautifyXML* ni guardar el XML con formato: cambiar los espacios entre etiquetas rompe la firma.
-4. Se espera «ACEPTADA»; el `DocumentHash` de Nubefact debe coincidir con el *DigestValue* que muestra Odoo.
+| Para emitir… | Hacer en la factura |
+|---|---|
+| A crédito con cuotas | Elegir un plazo de pago (p. ej. "30% ahora, saldo a 60 días") |
+| Exonerada o inafecta | Impuesto "0% Exo" o "0% Ina" |
+| Con bonificación gratuita | Línea con su precio normal, **descuento 100 %** e impuesto "0% Gra" |
+| Con detracción | Producto con *Bien/servicio sujeto a detracción* (p. ej. 037) y total desde S/ 700. Antes: cuenta del Banco de la Nación en Ajustes → Contabilidad Perú, aprobada como de confianza |
+| Nota de crédito o débito | Botones *Nota de crédito* o *Nota de débito* de la factura: salen con su serie propia |
 
-El OSE-demo guarda cada número de comprobante por RUC: si ya se validó una factura con ese número y otros datos, responde el error 1033. En ese caso emitir con un número libre (por ejemplo, confirmar facturas sin enviarlas hasta llegar al siguiente número).
+## 7. Anular ante SUNAT
+En una factura o boleta **aceptada**: botón **Anular ante SUNAT** → se abre la Comunicación de
+Baja (facturas) o el Resumen Diario (boletas) → **Enviar a SUNAT** (devuelve un ticket) →
+**Consultar ticket**. Si SUNAT acepta, el comprobante queda "Anulado (baja aceptada por SUNAT)" y
+se cancela en Odoo. También está en Facturación Electrónica SUNAT → Bajas y resúmenes.
+
+## 8. Validar el XML
+1. En la pestaña SUNAT pulsar **Descargar XML**. No abrirlo ni guardarlo con otro programa.
+2. **B y C (esquema y firma):**
+   `docker compose exec -T odoo python3 /mnt/scripts/validar_comprobante.py - < archivo.xml`
+3. **A (OSE):** https://probar-xml.nubefact.com → opción **OSE**, **Firmar sin marcar**, arrastrar
+   el archivo, **ENVIAR**. No pulsar *BeautifyXML*. Debe decir "ACEPTADA" y el `DocumentHash` debe
+   ser igual al hash de la pestaña SUNAT.
+
+## Comandos útiles
+| Acción | Comando |
+|---|---|
+| Pruebas automáticas del plugin | `bash scripts/probar_plugin.sh` |
+| Actualizar el plugin tras cambiar su código | `docker compose exec odoo odoo -c /tmp/odoo.conf -d odoo_docker -u l10n_pe_edi_unas --stop-after-init --http-port 8099` y luego `docker compose restart odoo` |
+| Ver el registro | `docker compose logs -f odoo` |
+
+No usar nunca `docker compose down -v`: borra las bases de datos.
 
 ## Errores frecuentes
 | Error | Causa | Solución |
 |---|---|---|
-| No aparece el menú «Facturación Electrónica SUNAT» | El usuario no tiene el grupo del addon | Paso 5 |
-| `service "odoo" is not running` | Docker Desktop apagado | Abrir Docker Desktop y `docker compose up -d` |
-| Nubefact 2335 «documento alterado» | Tildes escritas directamente en el XML | Paso 2 |
-| Nubefact 2010 al marcar *Firmar* | El RUC del emisor no figura activo en el padrón | Usar un RUC de demostración activo |
-| Nubefact 1033 | Ese número ya se registró con otros datos | Emitir con un número libre |
-| «Private key 'BetaPublicCert' not up…» en el CDR | Certificado propio de SUNAT Beta | Normal; la respuesta es ResponseCode 0 |
+| El addon no aparece / `terceros/... está vacío` en el registro | Clon sin submódulos | `git submodule update --init` y `docker compose restart odoo` |
+| `Copie .env.example a .env` | Falta el `.env` | Paso 2 |
+| Nubefact 1033 | Ese número ya se registró con otros datos | Serie nueva |
+| Nubefact 2335 o 2377 | Addon sin el plugin | Verificar que `l10n_pe_edi_unas` esté instalado |
+| "La factura está sujeta a detracción… Banco de la Nación" | Falta la cuenta de detracciones | Ajustes → Contabilidad Perú → Detracciones |
+| "La cuenta bancaria de su empresa no es de confianza" | Regla de Odoo 18 | Aprobar la cuenta en Contactos → Cuentas bancarias |
 
-No usar nunca `docker compose down -v`: borra las bases de datos.
+Más casos en [`INCIDENCIAS.md`](INCIDENCIAS.md).

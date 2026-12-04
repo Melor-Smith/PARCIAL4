@@ -10,20 +10,33 @@ Curso: Arquitectura de Software – UNAS
 
 ## Qué contiene
 - **Parcial 3:** despliegue de Odoo 18 (secciones A y B de abajo).
-- **Parcial 4:** facturación electrónica SUNAT sobre ese mismo despliegue, con un addon externo. Guía en [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md) (sección C de este README).
+- **Parcial 4:** arquitectura plugin. Sobre el mismo despliegue se agrega un addon SUNAT de terceros
+  y **un plugin propio del equipo**, `l10n_pe_edi_unas`, que lo corrige y lo completa sin modificar
+  su código (sección C).
+
+| Documento | Contenido |
+|---|---|
+| [`docs/ARQUITECTURA_PLUGIN.md`](docs/ARQUITECTURA_PLUGIN.md) | Núcleo monolítico + addons: diagrama, mecanismos de extensión, flujo de emisión, licencia |
+| [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md) | Guía paso a paso: configurar, emitir, anular y validar |
+| [`docs/VALIDACION.md`](docs/VALIDACION.md) | Resultados en Nubefact, XSD, firma y SUNAT Beta; 17 pruebas automáticas |
+| [`docs/LIMITACIONES.md`](docs/LIMITACIONES.md) | Qué falla en el addon, qué corrige el plugin y qué queda pendiente |
+| [`docs/evidencia-plugin/`](docs/evidencia-plugin/README.md) | Cambios en la base de datos, XML y PDF de prueba |
+| [`docs/INCIDENCIAS.md`](docs/INCIDENCIAS.md) | Problemas reales, causa, solución y estado |
 
 Odoo 18.0 levantado de dos formas, ambas verificadas (app Ventas + cotización en PDF):
 
 | Modo | Puerto | Base de datos |
 |------|--------|---------------|
-| **A. Docker Compose** (recomendado, puntos extra) | 8070 | PostgreSQL 16 en contenedor, BD `odoo_docker`, localización Perú |
+| **A. Docker Compose** (recomendado, puntos extra) | 8070, solo en este equipo | PostgreSQL 16 en contenedor, BD `odoo_docker`, localización Perú |
 | **B. Código fuente en WSL (Ubuntu)** | 8069 | PostgreSQL local, BD `odoo_unas` |
 
-El código de Odoo **no** está en este repositorio: se usa la imagen oficial `odoo:18.0` (modo A) o se clona de `github.com/odoo/odoo`, rama 18.0 (modo B).
+El código de Odoo **no** está en este repositorio: se usa la imagen oficial `odoo:18.0-20261124`
+(modo A, con fecha para que todo el equipo use la misma) o se clona de `github.com/odoo/odoo`,
+rama 18.0 (modo B).
 
 ---
 
-## A. Con Docker (3 comandos)
+## A. Con Docker (un comando)
 
 **Requisitos:** Docker Desktop instalado y abierto (con integración WSL activada si usas WSL) y Git.
 
@@ -35,39 +48,36 @@ docker compose version
 ```
 Los tres deben mostrar una versión. Si `docker` falla, abrir Docker Desktop y esperar a que diga "Engine running".
 
-### Paso 2. Clonar el repositorio
+### Paso 2. Clonar el repositorio (con el addon SUNAT, que es un submódulo)
 ```bash
-git clone <URL-DEL-REPO> odoo-despliegue-unas
+git clone --recurse-submodules <URL-DEL-REPO> odoo-despliegue-unas
 cd odoo-despliegue-unas
 ```
 
-### Paso 3. (Opcional) Cambiar claves o puerto
+### Paso 3. Claves propias (obligatorio)
 ```bash
 cp .env.example .env
-nano .env        # editar POSTGRES_PASSWORD o ODOO_PORT si se desea
+nano .env        # cambiar POSTGRES_PASSWORD, ODOO_MASTER_PASSWORD y ODOO_ADMIN_PASSWORD
 ```
-Si se omite este paso se usan los valores por defecto (puerto 8070).
+Sin `.env`, `docker compose` se detiene con un aviso: ya no hay claves por defecto (`odoo`/`odoo`).
+`.env` no se sube a Git.
 
 ### Paso 4. Levantar los servicios
 ```bash
 docker compose up -d
-docker compose ps
+docker compose logs -f odoo     # esperar "HTTP service (werkzeug) running"
 ```
-La primera vez descarga las imágenes (unos minutos). `docker compose ps` debe mostrar `db-1` y `odoo-1` en estado *Up*.
+La primera vez tarda de 3 a 6 minutos: crea la base `odoo_docker` ya peruana (es_PE, PEN, PCGE,
+IGV 18 %), instala Ventas, Facturación y el plugin SUNAT (variable `MODULOS` de `.env`; dejarla
+vacía para un Odoo solo con Ventas). No hay que crear la base desde el navegador: el gestor de
+bases web está desactivado (`list_db = False`) por seguridad.
 
-### Paso 5. Crear la base de datos en el navegador
-1. Abrir http://localhost:8070
-2. Completar el formulario:
-   - **Master Password:** una contraseña que recuerdes (sirve para administrar bases).
-   - **Database Name:** `odoo_docker`
-   - **Email / Password:** tu usuario de acceso (el correo puede ser inventado).
-   - **Language:** Español (PE) o English.
-   - **Country:** **Peru** (instala IGV 18 %, validación de RUC y moneda PEN).
-   - Dejar sin marcar "Demo data" si quieres una base limpia.
-3. Pulsar **Create database**. Tarda 1–3 minutos.
+### Paso 5. Entrar
+http://localhost:8070, usuario `admin` y la clave `ODOO_ADMIN_PASSWORD` de `.env`. El puerto solo
+escucha en este equipo (127.0.0.1): nadie de la misma red Wi-Fi puede entrar.
 
 ### Paso 6. Probar Ventas y el PDF
-1. En Aplicaciones instalar **Ventas** (Sales).
+1. **Ventas** ya viene instalada (la instala el primer arranque).
 2. Ventas → Cotizaciones → Nuevo. Elegir cliente (con RUC válido, p. ej. `20123456786`), agregar productos con impuesto **IGV 18%**.
 3. Confirmar la cotización y usar **Imprimir** → debe descargarse un PDF.
 
@@ -156,33 +166,42 @@ Si aparece un aviso "Unable to find Wkhtmltopdf", **reiniciar Odoo** (Odoo detec
 
 ---
 
-## C. Parcial 4: facturación electrónica SUNAT (addon `l10n_pe_accounting_pro`)
+## C. Parcial 4: arquitectura plugin con facturación electrónica SUNAT
 
-Se agrega al despliegue con Docker (modo A) el addon `l10n_pe_accounting_pro`, con los módulos `pe_edi_sunat` y `l10n_pe_accounting_pro`. Odoo genera el XML UBL 2.1 de la factura, lo firma, lo envía a SUNAT Beta y guarda el CDR.
+Sobre el despliegue con Docker (modo A) se cargan dos capas de plugins:
 
-**El addon no está en este repositorio** (licencia OPL-1): se descarga aparte y se copia a `addons/`. Las carpetas `addons/pe_edi_sunat/` y `addons/l10n_pe_accounting_pro/` están en el `.gitignore`.
+| Capa | Dónde | Qué es |
+|---|---|---|
+| Addon de terceros | `terceros/l10n_pe_accounting_pro` (submódulo de Git fijado al commit `d9318da`, **sin cambios**) | `pe_edi_sunat` (XML UBL 2.1, firma, envío a SUNAT, CDR) y `l10n_pe_accounting_pro` (PLE, detracciones) |
+| Plugin del equipo | `addons/l10n_pe_edi_unas` | Extiende el addon por herencia: XML aceptado por el OSE, Catálogo 05, crédito con cuotas, detracción y gratuitas en el XML, baja y resumen diario, series para notas, secretos protegidos, PDF completo |
 
-Resumen (los pasos completos están en [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md)):
-```bash
-cd odoo-despliegue-unas
-git clone -b 18.0 https://github.com/luissalvador1987/l10n_pe_accounting_pro.git ../sunat-addon
-cp -r ../sunat-addon/pe_edi_sunat ../sunat-addon/l10n_pe_accounting_pro addons/
-bash scripts/fix_ascii_xml.sh        # corrección de tildes para el validador de Nubefact
-docker compose up -d
-docker compose restart odoo
-```
-Luego, en Odoo: instalar los módulos, dar permisos, cargar un certificado de prueba, configurar SUNAT Beta y emitir la factura.
+Con `docker compose up -d` el plugin se instala solo (paso 4 del modo A). Configuración y emisión:
+[`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md).
+
+**Resultado:** 15 documentos aceptados por el OSE-demo de Nubefact con el mismo hash que Odoo
+(facturas gravadas, exoneradas, inafectas, a crédito, con detracción en soles y en dólares, con
+bonificación gratuita; boletas; notas de crédito y débito; Comunicación de Baja y Resumen
+Diario), una factura aceptada por SUNAT Beta (CDR 0) y 17 pruebas automáticas sin fallas. La misma
+factura exonerada que el addon solo hace rechazar (error 2377) es aceptada con el plugin. La guía
+de remisión del addon fallaba en el esquema (0306): corregida, pasa el XSD, y la aceptación final
+quedó pendiente por una falla del servidor de SUNAT (5000) ([`docs/VALIDACION.md`](docs/VALIDACION.md)).
+
+**Licencia:** el addon es de su autor (luissalvador1987). El docente gestionó su autorización para
+este trabajo, y su código no se copia aquí: se referencia como submódulo. El plugin del equipo es
+LGPL-3.
 
 ---
 
 ## Estructura del repositorio
-- `docker-compose.yml`, `.env.example` – despliegue con Docker
-- `addons/` – carpeta montada en `/mnt/extra-addons` (aquí se copia el addon del Parcial 4; no se sube)
-- `scripts/fix_ascii_xml.sh` – corrección de tildes en el XML (Parcial 4)
-- `docs/PARCIAL4_SUNAT.md` – guía paso a paso del Parcial 4
+- `docker-compose.yml`, `.env.example` – despliegue con Docker (claves obligatorias, puerto local, versión fija)
+- `config/` – `iniciar.sh` (arranque: base, localización Perú, módulos), `configurar_peru.py`, `odoo.conf`
+- `addons/l10n_pe_edi_unas/` – **plugin del equipo** (modelos, vistas, reporte, pruebas en `tests/`)
+- `terceros/l10n_pe_accounting_pro/` – addon SUNAT de terceros (submódulo)
+- `scripts/validar_comprobante.py` – valida un XML: codificación, XSD UBL 2.1 (`scripts/xsd/`) y firma
+- `scripts/probar_plugin.sh` – pruebas automáticas del plugin en una base temporal
+- `docs/` – arquitectura, guía, validación, limitaciones, incidencias y evidencias
 - `odoo.conf.example` – plantilla de configuración para el modo B
-- `docs/INCIDENCIAS.md` – problemas encontrados y soluciones
-- `docs/capturas/` – evidencias
+- `docs/capturas/` – capturas del Parcial 3
 
 ## Problemas frecuentes
 Ver `docs/INCIDENCIAS.md`.
