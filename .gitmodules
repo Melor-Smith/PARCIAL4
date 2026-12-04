@@ -1,0 +1,4 @@
+[submodule "terceros/l10n_pe_accounting_pro"]
+	path = terceros/l10n_pe_accounting_pro
+	url = https://github.com/luissalvador1987/l10n_pe_accounting_pro.git
+	branch = 18.0

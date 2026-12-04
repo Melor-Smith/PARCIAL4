@@ -1,5 +1,6 @@
 .env
-odoo.conf
+# odoo.conf real del modo B (WSL), con contraseñas. config/odoo.conf (Docker) sí se sube: no tiene claves.
+/odoo.conf
 *.log
 venv/
 __pycache__/
@@ -8,10 +9,14 @@ filestore/
 *.dump
 *.sql
 
-# Parcial 4: addon de terceros con licencia OPL-1 (no se publica) y secretos
+# Copias del addon de terceros: va como submódulo en terceros/, nunca copiado en addons/.
 addons/pe_edi_sunat/
 addons/l10n_pe_accounting_pro/
+
+# Certificados y llaves: nunca al repositorio.
 *.pfx
+*.p12
+*.pem
 *.key
 *.crt
 *.bak

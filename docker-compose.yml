@@ -1,29 +1,64 @@
+# Odoo 18 + PostgreSQL 16 para una empresa peruana, con facturación electrónica SUNAT.
+#   cp .env.example .env          primera vez: poner claves propias en .env
+#   git submodule update --init   primera vez: descarga el addon SUNAT de terceros (terceros/)
+#   docker compose up -d          la primera vez crea la base peruana e instala el plugin (3-6 min)
+#   http://localhost:8070         usuario admin, clave ODOO_ADMIN_PASSWORD de .env
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_DB: postgres
-      POSTGRES_USER: ${POSTGRES_USER:-odoo}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copie .env.example a .env y ponga sus claves}
+      # UTF8 explícito: Odoo lo exige (incidencia 3).
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
     volumes:
       - odoo-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
 
   odoo:
-    image: odoo:18.0
+    # Etiqueta con fecha, no "18.0": así todo el equipo usa exactamente la misma imagen.
+    image: odoo:${ODOO_TAG:-18.0-20261124}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "/config/iniciar.sh"]
     ports:
-      - "${ODOO_PORT:-8070}:8069"
+      # Solo este equipo: sin "127.0.0.1" cualquiera en la misma red Wi-Fi podría entrar.
+      # También en IPv6 (::1): Windows traduce "localhost" a ::1 antes que a 127.0.0.1.
+      - "127.0.0.1:${ODOO_PORT:-8070}:8069"
+      - "[::1]:${ODOO_PORT:-8070}:8069"
     environment:
       HOST: db
-      USER: ${POSTGRES_USER:-odoo}
-      PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+      USER: odoo
+      PASSWORD: ${POSTGRES_PASSWORD:?Copie .env.example a .env y ponga sus claves}
+      ODOO_MASTER_PASSWORD: ${ODOO_MASTER_PASSWORD:?Copie .env.example a .env y ponga sus claves}
+      ODOO_ADMIN_PASSWORD: ${ODOO_ADMIN_PASSWORD:?Copie .env.example a .env y ponga sus claves}
+      ODOO_DB: ${ODOO_DB:-odoo_docker}
+      EMPRESA_NOMBRE: ${EMPRESA_NOMBRE:-Mi Empresa SAC}
+      EMPRESA_RUC: ${EMPRESA_RUC:-}
+      MODULOS: ${MODULOS-l10n_pe_edi_unas}
+      MODULOS_QUITAR: ${MODULOS_QUITAR-partner_autocomplete}
+      # wkhtmltopdf baja los estilos del PDF desde el propio contenedor (incidencia 12).
+      ODOO_REPORT_URL: http://localhost:8069
     volumes:
       - odoo-web-data:/var/lib/odoo
-      - ./addons:/mnt/extra-addons
+      - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+      - ./config:/config:ro
+      # Módulos propios del equipo (el plugin l10n_pe_edi_unas).
+      - ./addons:/mnt/extra-addons:ro
+      # Addon SUNAT de terceros, submódulo de Git fijado a un commit (no se modifica).
+      - ./terceros:/mnt/terceros:ro
+      # Validador de comprobantes (XSD UBL 2.1 + firma) y pruebas.
+      - ./scripts:/mnt/scripts:ro
     restart: unless-stopped
 
+# Mismos nombres que en el Parcial 3: quien ya tenía su base la conserva.
 volumes:
   odoo-db-data:
   odoo-web-data:
