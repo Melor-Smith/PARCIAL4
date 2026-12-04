@@ -11,7 +11,7 @@ inofensiva.
 | 3 | La base de datos debe ser UTF8 | Requisito de Odoo | Docker crea PostgreSQL con `--encoding=UTF8` | ✅ |
 | 4 | "Oh snap!": no se puede cambiar la moneda de la empresa | Ya hay apuntes contables | `configurar_peru.py` fija Perú y PEN **antes** de instalar Contabilidad | ✅ |
 | 5 | RUC rechazado | Odoo valida el dígito verificador: es lo correcto | Usar un RUC válido (ej. 20123456786) | ℹ️ |
-| 6 | `psycopg2.InterfaceError` al detener con Ctrl+C (modo B) | Hilos cron al cerrar con Python 3.14 | Inofensivo, o usar Python 3.12 | ℹ️ |
+| 6 | `psycopg2.InterfaceError` al detener con Ctrl+C (modo B) | El entorno se creó con Python 3.14, que Odoo 18 no soporta (funciona con 3.10 a 3.12) | El README crea el entorno con Python 3.12 (`uv venv --python 3.12`) | ✅ |
 | 7 | Impuesto "15 %" en la base de WSL | Datos de demostración genéricos | La base Docker usa IGV 18 % (Perú) | ℹ️ |
 | 8 | Docker Desktop no muestra el puerto en la fila del proyecto | Los puertos son de cada contenedor | Ver el contenedor `odoo-1` | ℹ️ |
 | 9 | No aparece el menú "Facturación Electrónica SUNAT" | El addon no asigna su grupo a nadie | El plugin asigna el grupo al administrador | ✅ |
@@ -39,3 +39,10 @@ inofensiva.
 | 31 | Nubefact: **3437** "No existe información en el campo de hora de emisión" en la guía | El addon arma la guía con la estructura antigua, sin `cbc:IssueTime` | El plugin la lleva al formato GRE 2.0 | ✅ |
 | 32 | Nubefact: **5000** "La Sunat no entregó código, ERROR S:Server" en la guía | Falla del servidor de SUNAT al responder; se repitió en dos intentos y en dos navegadores | Reintentar más tarde; no depende del XML | ℹ️ |
 | 33 | Al copiar un XML desde el navegador sale con saltos de línea y tildes directas | Edge muestra el XML reformateado | Arrastrar el **archivo** a Nubefact, nunca copiar su texto: reformatear rompe la firma (2335) | 📘 |
+| 34 | Se podía arrancar con la clave de ejemplo `cambiar` (o `odoo`) | El compose solo exigía que la clave existiera | `iniciar.sh` se detiene si una clave es de ejemplo o tiene menos de 12 caracteres, e indica cómo generar una | ✅ |
+| 35 | En el PDF la dirección de la empresa salía "10131Rupa-rupa" | El formato peruano de Odoo (`l10n_pe`) es "código postal + provincia" y se escribió el código postal y el distrito a mano; además Odoo 18 guarda una copia de la cabecera (`company_details`) que no se actualiza sola | Elegir distrito y provincia de las listas, sin código postal, y vaciar `company_details`. Con el distrito elegido, el XML lleva el ubigeo del emisor (100601) | ✅ |
+| 36 | El PDF mostraba "Your logo" | La empresa no tenía logo | Subir el logo en Ajustes → Empresas | ✅ |
+| 37 | Docker Desktop apagado: `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` | Tras reiniciar Windows, Docker Desktop no arrancó solo | Abrir Docker Desktop y esperar "Engine running" | 📘 |
+| 38 | SUNAT Beta rechazó el Resumen Diario con **2992** "Tasa del tributo faltante para código 1000" | Cada línea del resumen debe llevar la base gravada y la tasa del IGV (`cbc:TaxableAmount`, `cbc:Percent`); el OSE-demo de Nubefact no lo exigía y lo había aceptado | `tools/resumenes.py` las agrega; el reenvío fue aceptado (CDR 0) | ✅ |
+| 39 | Nubefact rechazó F010-00000006 (retención) con **3262** "el receptor debe ser un Agente de Retención", aunque SUNAT Beta la aceptó | El cliente de prueba tiene un RUC ficticio que no está en el padrón de agentes de retención; Nubefact consulta el padrón y SUNAT Beta no | Se deja como evidencia; no se usa un RUC real. Limitación B8 | 📘 |
+| 40 | Al subir otra vez FD10-00000001 a Nubefact para copiar la respuesta: **1033** "El comprobante fue registrado previamente" | Nubefact no acepta dos veces el mismo comprobante | Copiar la respuesta en el primer envío; el 1033 confirma que el primero quedó registrado | 📘 |

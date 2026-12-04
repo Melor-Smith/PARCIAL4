@@ -11,7 +11,7 @@ y las pruebas en [`VALIDACION.md`](VALIDACION.md).
 
 ## 1. Clonar con el addon (submódulo)
 ```bash
-git clone --recurse-submodules <URL-DEL-REPO> odoo-despliegue-unas
+git clone --recurse-submodules https://github.com/larzyor/odoo-despliegue-unas.git
 cd odoo-despliegue-unas
 # Si ya se clonó sin --recurse-submodules:
 git submodule update --init
@@ -24,9 +24,13 @@ en este repositorio: `terceros/` es un submódulo de Git fijado al commit `d9318
 ```bash
 cp .env.example .env
 nano .env          # poner claves propias en POSTGRES_PASSWORD, ODOO_MASTER_PASSWORD y ODOO_ADMIN_PASSWORD
+openssl rand -base64 18          # una forma de generar cada clave
 docker compose up -d
 docker compose logs -f odoo      # esperar "HTTP service (werkzeug) running" (3 a 6 min la primera vez)
 ```
+Si una clave sigue en `cambiar`, es otra clave de ejemplo (`odoo`, `admin`…) o tiene menos de 12
+caracteres, Odoo **no arranca** y el registro dice cuál corregir.
+
 En el primer arranque, `config/iniciar.sh`:
 1. crea la base `odoo_docker`;
 2. la deja peruana (idioma es_PE, PEN, plan contable PCGE, IGV 18 %);
@@ -52,8 +56,11 @@ Facturación Electrónica SUNAT → Configuración → Ajustes: ambiente **Beta 
 certificado activo, **Usuario SOL** `MODDATOS` y **Clave SOL** `moddatos` (cada uno en su campo).
 
 ## 5. Empresa, cliente y diarios
-- **Empresa:** `ABC SOFTWARE CORP S.A.C.`, RUC `20600695771` (de demostración), con dirección y,
-  si se quiere el ubigeo en el XML, el **distrito**. Teléfono y correo ficticios: salen en el PDF.
+- **Empresa** (Ajustes → Empresas): `ABC SOFTWARE CORP S.A.C.`, RUC `20600695771` (de
+  demostración). En la dirección, elegir **de las listas** el departamento (Huánuco), la provincia
+  (Leoncio Prado) y el **distrito** (Rupa-Rupa) y dejar vacío el código postal: así el PDF muestra
+  bien la dirección y el XML lleva el ubigeo del emisor (100601). Subir un **logo** (si no, el PDF
+  dice "Your logo"). Teléfono y correo **ficticios**: salen al pie del PDF.
 - **Cliente:** `BODEGA EL NANDU S.A.C.`, RUC `20123456786`, dirección `Av. José Gálvez N° 123`
   (con tilde y "°" a propósito).
 - **Diario de facturas:** Facturación → Configuración → Diarios → marcar *Usa documentos*,
@@ -73,6 +80,7 @@ código 0, la forma de pago y el hash.
 | Exonerada o inafecta | Impuesto "0% Exo" o "0% Ina" |
 | Con bonificación gratuita | Línea con su precio normal, **descuento 100 %** e impuesto "0% Gra" |
 | Con detracción | Producto con *Bien/servicio sujeto a detracción* (p. ej. 037) y total desde S/ 700. Antes: cuenta del Banco de la Nación en Ajustes → Contabilidad Perú, aprobada como de confianza |
+| Con retención del IGV | Cliente con *Es Agente de Retención* marcado (ficha del cliente, pestaña de Contabilidad Perú) y total mayor a S/ 700, sin detracción: el XML lleva la retención del 3 % y el crédito por el monto neto |
 | Nota de crédito o débito | Botones *Nota de crédito* o *Nota de débito* de la factura: salen con su serie propia |
 
 ## 7. Anular ante SUNAT
@@ -80,6 +88,10 @@ En una factura o boleta **aceptada**: botón **Anular ante SUNAT** → se abre l
 Baja (facturas) o el Resumen Diario (boletas) → **Enviar a SUNAT** (devuelve un ticket) →
 **Consultar ticket**. Si SUNAT acepta, el comprobante queda "Anulado (baja aceptada por SUNAT)" y
 se cancela en Odoo. También está en Facturación Electrónica SUNAT → Bajas y resúmenes.
+
+El plazo es de **7 días calendario** desde la emisión: pasado ese plazo el plugin no genera la baja
+y avisa que se anule con una nota de crédito. El identificador (`RA-AAAAMMDD-n`, `RC-AAAAMMDD-n`)
+sale de una secuencia de Odoo y no se repite.
 
 ## 8. Validar el XML
 1. En la pestaña SUNAT pulsar **Descargar XML**. No abrirlo ni guardarlo con otro programa.

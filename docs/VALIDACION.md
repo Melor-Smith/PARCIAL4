@@ -18,11 +18,31 @@ Cómo validar B y C con un XML descargado de Odoo:
 docker compose exec -T odoo python3 /mnt/scripts/validar_comprobante.py - < factura.xml
 ```
 
-## Factura emitida desde Odoo y enviada a SUNAT Beta
+## Lote 3: emitidos con el plugin y aceptados por SUNAT Beta (evidencia definitiva)
+
+Los 12 documentos del lote 3 se emitieron en Odoo con el plugin, se enviaron a **SUNAT Beta** y
+recibieron su **CDR con código 0**: facturas gravada, exonerada, inafecta, a crédito, con
+detracción, con retención y con bonificación gratuita; boleta; nota de crédito; nota de débito;
+Comunicación de Baja y Resumen Diario. Por cada comprobante están el XML, el CDR y el PDF del mismo
+documento, con el mismo hash. Tabla completa, hashes y el rechazo 2992 del primer Resumen Diario
+(corregido): [`docs/evidencia-plugin/sunat-beta/lote3/`](evidencia-plugin/sunat-beta/lote3/README.md).
+
+| Criterio | Resultado del lote 3 |
+|---|---|
+| SUNAT Beta (CDR) | 12 de 12 aceptados (código 0); el Resumen Diario, en el segundo envío |
+| B XSD UBL 2.1 | 10 de 10 comprobantes válidos (la baja y el resumen no tienen XSD de OASIS) |
+| C Firma XMLDSig | 12 de 12 válidas |
+| PDF coherente | 10 de 10 con "Aceptado por SUNAT" y el mismo hash del XML |
+| A Nubefact | 11 de 12 aceptados. F010-00000006 rechazado con **3262**: el cliente de prueba tiene un RUC ficticio que no está en el padrón de agentes de retención (SUNAT Beta sí lo aceptó). Respuestas en `lote3/nubefact/`, capturas en `docs/capturas/parcial4/` |
+
+## Primera factura enviada a SUNAT Beta (v1, antes del plugin)
 
 | Comprobante | SUNAT Beta (CDR) | A Nubefact | B XSD | C Firma | Hash (Odoo = Nubefact) |
 |---|---|---|---|---|---|
-| F009-00000001, gravada al contado, S/ 330.40 | ✅ 0 "ha sido aceptada" | ✅ 0 ACEPTADA | ✅ | ✅ | `HpWUezY/FxzIEBSlhBCj3BhIjrcPbzvHVHZ7JrDyink=` |
+| F009-00000001, gravada al contado, S/ 330,40 | ✅ 0 "ha sido aceptada" | ✅ 0 ACEPTADA | ✅ | ✅ | `HpWUezY/FxzIEBSlhBCj3BhIjrcPbzvHVHZ7JrDyink=` |
+
+El XML firmado, el **CDR de SUNAT Beta** y el PDF de este mismo documento están en
+`docs/evidencia-plugin/sunat-beta/`.
 
 ## Lote 1: casos del plugin (serie F099/B099), 03/12/2026
 
@@ -92,8 +112,8 @@ Archivos: `docs/evidencia-plugin/xml-lote2/` (la guía es la versión corregida)
 bash scripts/probar_plugin.sh      # crea una base temporal, prueba y la borra (4 a 8 min)
 ```
 
-Resultado: **17 pruebas, 0 fallas**. Todas firman con un certificado generado en la prueba y
-verifican la firma de forma independiente:
+Resultado: **23 pruebas, 0 fallas**. Las de comprobantes firman con un certificado generado en la
+prueba y verifican la firma de forma independiente:
 
 | Prueba | Qué comprueba |
 |---|---|
@@ -108,3 +128,15 @@ verifican la firma de forma independiente:
 | `test_hora_de_lima_si_el_usuario_no_tiene_zona` | Hora de emisión en hora de Lima |
 | `test_facturador_sin_rol_de_contador` | Un facturador puede abrir, validar y emitir (sin el plugin: `AccessError`) |
 | `test_secretos_solo_para_administrador_sunat` | La clave SOL y el certificado no se leen por la API, pero se puede emitir |
+| `test_retencion_del_igv` | Cliente agente de retención: `AllowanceCharge` 62, 0.03, S/ 35.40 sobre S/ 1 180.00 y crédito por S/ 1 144.60; sin retención por debajo de S/ 700 |
+| `test_bajas_sin_numeros_repetidos_y_con_plazo` | Dos bajas del mismo día: `RA-…-1` y `RA-…-2`; una baja de 8 días se rechaza ("Fuera de plazo") |
+| `test_contrato_addon` (4 pruebas) | Los métodos, campos y funciones del addon que el plugin extiende siguen existiendo con los mismos parámetros, y el XML original del addon tiene la forma que el plugin corrige |
+
+## Integración continua
+
+`.github/workflows/pruebas.yml` corre estas pruebas en GitHub Actions en cada push y en cada pull
+request: levanta el mismo despliegue del README con claves generadas al vuelo y ejecuta
+`scripts/probar_plugin.sh`. Si una prueba falla, el commit queda marcado en rojo en GitHub. Para
+verificar que las pruebas detectan errores, basta cambiar un valor del Catálogo 05 en
+`tools/ubl_sunat.py` (por ejemplo `'9997': ('EXO', 'OTH')`): `test_catalogo_05` y
+`test_catalogo_05_exonerado_e_inafecto` fallan.

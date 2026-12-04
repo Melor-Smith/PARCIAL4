@@ -1,5 +1,7 @@
 # Odoo 18 en servidor local – Parcial 3 (despliegue) y Parcial 4 (plugin SUNAT)
 
+[![Pruebas del plugin](https://github.com/larzyor/odoo-despliegue-unas/actions/workflows/pruebas.yml/badge.svg)](https://github.com/larzyor/odoo-despliegue-unas/actions/workflows/pruebas.yml)
+
 Curso: Arquitectura de Software – UNAS
 
 ## Integrantes
@@ -7,6 +9,21 @@ Curso: Arquitectura de Software – UNAS
 - Alvarado Ichpas, Benny Joshua
 - Yanac Osorio, Melor Smith
 - Herrera Isidro, Franco Andre
+
+## Repositorios y aportes
+El trabajo tiene dos versiones con la misma historia de commits:
+
+| Versión | Repositorio | Contenido |
+|---|---|---|
+| v1 | `github.com/larzyor/odoo-despliegue-unas` (rama `parcial-4`) | Despliegue del Parcial 3 y primera integración del addon SUNAT (parche de tildes con script) |
+| v2 | `github.com/Melor-Smith/PARCIAL4` | v1 + plugin propio `l10n_pe_edi_unas`, despliegue reproducible, pruebas, validación y documentación |
+
+| Integrante | Aporte |
+|---|---|
+| Salazar Ramos, Jhordy Antonio | Parcial 3 (Docker y WSL); v1 del Parcial 4: instalación del addon, corrección de tildes para Nubefact, guía en PDF y validación de F001-00000008 en SUNAT Beta y Nubefact |
+| Yanac Osorio, Melor Smith | v2 del Parcial 4: plugin `l10n_pe_edi_unas`, despliegue reproducible, validación en Nubefact (lotes 1 y 2), pruebas automáticas, integración continua y documentación |
+| Alvarado Ichpas, Benny Joshua | *(por completar por el integrante, con su propio commit)* |
+| Herrera Isidro, Franco Andre | *(por completar por el integrante, con su propio commit)* |
 
 ## Qué contiene
 - **Parcial 3:** despliegue de Odoo 18 (secciones A y B de abajo).
@@ -18,10 +35,11 @@ Curso: Arquitectura de Software – UNAS
 |---|---|
 | [`docs/ARQUITECTURA_PLUGIN.md`](docs/ARQUITECTURA_PLUGIN.md) | Núcleo monolítico + addons: diagrama, mecanismos de extensión, flujo de emisión, licencia |
 | [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md) | Guía paso a paso: configurar, emitir, anular y validar |
-| [`docs/VALIDACION.md`](docs/VALIDACION.md) | Resultados en Nubefact, XSD, firma y SUNAT Beta; 17 pruebas automáticas |
+| [`docs/VALIDACION.md`](docs/VALIDACION.md) | Resultados en Nubefact, XSD, firma y SUNAT Beta; 23 pruebas automáticas e integración continua |
 | [`docs/LIMITACIONES.md`](docs/LIMITACIONES.md) | Qué falla en el addon, qué corrige el plugin y qué queda pendiente |
-| [`docs/evidencia-plugin/`](docs/evidencia-plugin/README.md) | Cambios en la base de datos, XML y PDF de prueba |
+| [`docs/evidencia-plugin/`](docs/evidencia-plugin/README.md) | Cambios en la base de datos, XML y PDF de prueba, y el XML, CDR y PDF de la factura aceptada por SUNAT Beta |
 | [`docs/INCIDENCIAS.md`](docs/INCIDENCIAS.md) | Problemas reales, causa, solución y estado |
+| [`docs/informe/`](docs/informe/README.md) | **Informe técnico** en formato UNAS (Word y PDF), generado desde el código |
 
 Odoo 18.0 levantado de dos formas, ambas verificadas (app Ventas + cotización en PDF):
 
@@ -50,7 +68,7 @@ Los tres deben mostrar una versión. Si `docker` falla, abrir Docker Desktop y e
 
 ### Paso 2. Clonar el repositorio (con el addon SUNAT, que es un submódulo)
 ```bash
-git clone --recurse-submodules <URL-DEL-REPO> odoo-despliegue-unas
+git clone --recurse-submodules https://github.com/larzyor/odoo-despliegue-unas.git
 cd odoo-despliegue-unas
 ```
 
@@ -116,12 +134,21 @@ sudo -u postgres createdb -O odoo -E UTF8 -T template0 --locale=C.UTF-8 odoo_una
 psql -h 127.0.0.1 -U odoo -d odoo_unas -c "SHOW server_encoding;"   # debe mostrar UTF8
 ```
 
-### Paso 3. Clonar Odoo 18 y crear el entorno virtual
+### Paso 3. Clonar Odoo 18 (commit fijo) y crear el entorno con Python 3.12
+Odoo 18 funciona con Python 3.10 a 3.12. Ubuntu 26.04 trae una versión más nueva, así que el
+entorno se crea con Python 3.12 usando `uv`. El código de Odoo se fija al commit
+`8388429f917507f362ce8d710af4a99d8cecac1b` (rama 18.0 al 24/11/2026, la misma fecha que la imagen
+Docker `odoo:18.0-20261124`): así todo el equipo ejecuta el mismo código.
 ```bash
-mkdir -p ~/odoo18 && cd ~/odoo18
-git clone --depth 1 -b 18.0 https://github.com/odoo/odoo.git
-python3 -m venv venv
+curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env
+mkdir -p ~/odoo18/odoo && cd ~/odoo18/odoo
+git init -q && git remote add origin https://github.com/odoo/odoo.git
+git fetch --depth 1 origin 8388429f917507f362ce8d710af4a99d8cecac1b
+git checkout -q FETCH_HEAD
+cd ~/odoo18
+uv venv --seed --python 3.12 venv
 source venv/bin/activate
+python --version                      # debe decir Python 3.12.x
 pip install --upgrade pip wheel setuptools
 pip install -r odoo/requirements.txt
 mkdir custom_addons
@@ -143,6 +170,13 @@ source venv/bin/activate
 ```
 Termina solo tras unos minutos. Si no hay errores (`grep -c -E "ERROR|CRITICAL" odoo.log` → 0), continuar.
 
+La base nueva trae el usuario `admin` con la contraseña `admin`. Cambiarla **antes** de abrir Odoo
+(reemplazar `<CLAVE-ADMIN>` por una propia de 12 caracteres o más):
+```bash
+echo "env.ref('base.user_admin').password = '<CLAVE-ADMIN>'; env.cr.commit()" \
+  | ./odoo/odoo-bin shell -c odoo.conf -d odoo_unas --no-http
+```
+
 ### Paso 6. Instalar wkhtmltopdf (para PDF)
 Ubuntu 26.04 no lo trae en sus repositorios; se usa el paquete de Ubuntu 22.04:
 ```bash
@@ -158,7 +192,7 @@ cd ~/odoo18
 source venv/bin/activate
 ./odoo/odoo-bin -c odoo.conf
 ```
-Abrir http://localhost:8069 — usuario `admin`, contraseña `admin` (cambiarla después). Para detener: `Ctrl+C`.
+Abrir http://localhost:8069 — usuario `admin` y la `<CLAVE-ADMIN>` del paso 5. Para detener: `Ctrl+C`.
 
 ### Paso 8. Probar Ventas y el PDF
 Aplicaciones → instalar **Ventas** → crear cotización → confirmar → Imprimir → se descarga el PDF.
@@ -181,7 +215,7 @@ Con `docker compose up -d` el plugin se instala solo (paso 4 del modo A). Config
 **Resultado:** 15 documentos aceptados por el OSE-demo de Nubefact con el mismo hash que Odoo
 (facturas gravadas, exoneradas, inafectas, a crédito, con detracción en soles y en dólares, con
 bonificación gratuita; boletas; notas de crédito y débito; Comunicación de Baja y Resumen
-Diario), una factura aceptada por SUNAT Beta (CDR 0) y 17 pruebas automáticas sin fallas. La misma
+Diario), una factura aceptada por SUNAT Beta (CDR 0) y 23 pruebas automáticas sin fallas, que GitHub Actions corre en cada push. La misma
 factura exonerada que el addon solo hace rechazar (error 2377) es aceptada con el plugin. La guía
 de remisión del addon fallaba en el esquema (0306): corregida, pasa el XSD, y la aceptación final
 quedó pendiente por una falla del servidor de SUNAT (5000) ([`docs/VALIDACION.md`](docs/VALIDACION.md)).
@@ -201,7 +235,9 @@ LGPL-3.
 - `scripts/probar_plugin.sh` – pruebas automáticas del plugin en una base temporal
 - `docs/` – arquitectura, guía, validación, limitaciones, incidencias y evidencias
 - `odoo.conf.example` – plantilla de configuración para el modo B
-- `docs/capturas/` – capturas del Parcial 3
+- `docs/capturas/parcial3/` – capturas del Parcial 3 (despliegue); `docs/capturas/parcial4/` – capturas de la emisión del Parcial 4
+- `scripts/evidencia/` – scripts que generaron los XML y PDF de `docs/evidencia-plugin/`
+- `.github/workflows/pruebas.yml` – integración continua: corre las pruebas del plugin en cada push
 
 ## Problemas frecuentes
 Ver `docs/INCIDENCIAS.md`.

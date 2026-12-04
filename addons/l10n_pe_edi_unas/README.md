@@ -15,7 +15,8 @@ Módulo de Odoo 18 que extiende, **por herencia y sin modificar su código**, lo
 | `models/guia_remision.py` | Guía de remisión: esquema UBL 2.1, formato GRE 2.0, apellidos y licencia del conductor, ASCII |
 | `views/` | Herencia de vistas (factura, diario, ajustes, Contabilidad Pro), bajas y resúmenes, y el PDF |
 | `data/` | Grupo SUNAT para el administrador y formato de papel de los comprobantes |
-| `tests/` | 17 pruebas automáticas (`bash scripts/probar_plugin.sh`) |
+| `tests/` | 23 pruebas automáticas (`bash scripts/probar_plugin.sh`), incluida la prueba de contrato con el addon |
+| `data/ir_sequence_data.xml` | Secuencias de Odoo para los identificadores RA y RC |
 
 Dependencias: `pe_edi_sunat`, `l10n_pe_accounting_pro`. Licencia: LGPL-3.
 Documentación: [`docs/ARQUITECTURA_PLUGIN.md`](../../docs/ARQUITECTURA_PLUGIN.md),

@@ -70,7 +70,7 @@ script. Funciona, pero:
    error 2335 vuelve sin aviso.
 2. **No se distingue lo ajeno de lo propio.** Si mañana falla la firma, ¿es del autor o del
    parche?
-3. **No se puede probar por separado.** El plugin tiene 17 pruebas automáticas propias.
+3. **No se puede probar por separado.** El plugin tiene 23 pruebas automáticas propias, entre ellas una **prueba de contrato** que falla si el autor cambia los métodos o el XML de los que depende el plugin (`tests/test_contrato_addon.py`).
 
 Con el plugin, el addon queda **idéntico al commit d9318da** del autor (verificable con
 `git -C terceros/l10n_pe_accounting_pro status`), y todo lo nuestro está en una sola carpeta que
