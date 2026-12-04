@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hereda la pestaña SUNAT que agrega pe_edi_sunat (que a su vez hereda la factura de Odoo). -->
+    <record id="view_move_form" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.l10n_pe_edi_unas</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="pe_edi_sunat.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_l10n_pe_edi_send']" position="after">
+                <button name="action_l10n_pe_edi_unas_anular" type="object" string="Anular ante SUNAT"
+                        groups="pe_edi_sunat.group_pe_edi_user"
+                        invisible="l10n_pe_edi_state != 'accepted'"
+                        confirm="Se creará la Comunicación de Baja (facturas) o el Resumen Diario (boletas) para anular este comprobante ante SUNAT. ¿Continuar?"/>
+            </xpath>
+            <xpath expr="//page[@name='pe_edi_sunat']//field[@name='l10n_pe_edi_hash']" position="before">
+                <field name="l10n_pe_edi_forma_pago" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- La pestaña y el botón de l10n_pe_accounting_pro leen modelos que solo ve su grupo
+         "Contador": para cualquier otro usuario la factura no abre (AccessError). -->
+    <record id="view_move_form_contabilidad_pro" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.l10n_pe_edi_unas.contabilidad_pro</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_pe_accounting_pro.view_move_form_l10n_pe_accounting"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='l10n_pe_accounting_pro']" position="attributes">
+                <attribute name="groups">l10n_pe_accounting_pro.group_l10n_pe_accounting_user</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_l10n_pe_view_retentions']" position="attributes">
+                <attribute name="groups">l10n_pe_accounting_pro.group_l10n_pe_accounting_user</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

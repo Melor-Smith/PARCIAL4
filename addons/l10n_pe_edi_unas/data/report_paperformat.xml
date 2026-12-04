@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- La cabecera de la empresa en el PDF (logo, dirección en 5 líneas y RUC) mide unos 65 mm y
+         el A4 de Odoo deja 52 mm: cuando la factura pasa a una segunda página, el texto se monta
+         sobre el RUC. Formato propio solo para los comprobantes. -->
+    <record id="paperformat_comprobante_sunat" model="report.paperformat">
+        <field name="name">A4 - Comprobantes SUNAT</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">72</field>
+        <field name="margin_bottom">32</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">67</field>
+        <field name="dpi">90</field>
+    </record>
+    <record id="account.account_invoices" model="ir.actions.report">
+        <field name="paperformat_id" ref="paperformat_comprobante_sunat"/>
+    </record>
+    <record id="account.account_invoices_without_payment" model="ir.actions.report">
+        <field name="paperformat_id" ref="paperformat_comprobante_sunat"/>
+    </record>
+</odoo>

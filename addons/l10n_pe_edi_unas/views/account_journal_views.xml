@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_journal_form" model="ir.ui.view">
+        <field name="name">account.journal.form.inherit.l10n_pe_edi_unas</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="pe_edi_sunat.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <field name="l10n_pe_edi_series" position="after">
+                <field name="l10n_pe_edi_series_nc" invisible="not l10n_latam_use_documents" placeholder="FC01"/>
+                <field name="l10n_pe_edi_series_nd" invisible="not l10n_latam_use_documents" placeholder="FD01"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- El addon no asigna su grupo a nadie: tras instalarlo, ni el administrador ve el menú
+         "Facturación Electrónica SUNAT" (incidencia 9). -->
+    <record id="base.user_admin" model="res.users">
+        <field name="groups_id" eval="[(4, ref('pe_edi_sunat.group_pe_edi_manager'))]"/>
+    </record>
+</odoo>

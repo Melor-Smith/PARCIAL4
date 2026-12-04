@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_resumen_list" model="ir.ui.view">
+        <field name="name">l10n_pe_edi_unas.resumen.list</field>
+        <field name="model">l10n_pe_edi_unas.resumen</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="tipo"/>
+                <field name="fecha_referencia"/>
+                <field name="fecha_generacion"/>
+                <field name="ticket"/>
+                <field name="cdr_code"/>
+                <field name="state" widget="badge" decoration-success="state == 'accepted'"
+                       decoration-danger="state in ('rejected', 'error')" decoration-info="state == 'sent'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_resumen_form" model="ir.ui.view">
+        <field name="name">l10n_pe_edi_unas.resumen.form</field>
+        <field name="model">l10n_pe_edi_unas.resumen</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generar" type="object" string="Generar y firmar XML"
+                            invisible="state not in ('draft', 'error', 'rejected')"/>
+                    <button name="action_enviar" type="object" string="Enviar a SUNAT" class="oe_highlight"
+                            invisible="state not in ('draft', 'generated', 'error', 'rejected')"/>
+                    <button name="action_consultar" type="object" string="Consultar ticket" class="oe_highlight"
+                            invisible="state != 'sent'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,generated,sent,accepted"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="tipo" readonly="state != 'draft'"/>
+                            <field name="fecha_referencia" readonly="state != 'draft'"/>
+                            <field name="fecha_generacion"/>
+                            <field name="motivo" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="ticket" readonly="1"/>
+                            <field name="hash" readonly="1"/>
+                            <field name="cdr_code" readonly="1"/>
+                            <field name="cdr_description" readonly="1"/>
+                            <button name="action_descargar_xml" type="object" string="Descargar XML"
+                                    class="btn-link" invisible="not xml_file"/>
+                            <button name="action_descargar_cdr" type="object" string="Descargar CDR"
+                                    class="btn-link" invisible="not cdr_file"/>
+                            <field name="xml_file" invisible="1"/>
+                            <field name="cdr_file" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="move_ids" readonly="state != 'draft'">
+                        <list>
+                            <field name="name"/>
+                            <field name="l10n_latam_document_type_id"/>
+                            <field name="partner_id"/>
+                            <field name="invoice_date"/>
+                            <field name="amount_total"/>
+                            <field name="l10n_pe_edi_state"/>
+                        </list>
+                    </field>
+                    <group string="Error" invisible="not error_message">
+                        <field name="error_message" nolabel="1" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_resumen" model="ir.actions.act_window">
+        <field name="name">Bajas y resúmenes</field>
+        <field name="res_model">l10n_pe_edi_unas.resumen</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Anula comprobantes ya aceptados por SUNAT</p>
+            <p>Facturas y sus notas: Comunicación de Baja (RA). Boletas y sus notas: Resumen Diario (RC).
+               También se crea desde el botón "Anular ante SUNAT" de cada comprobante.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_resumen" name="Bajas y resúmenes" parent="pe_edi_sunat.menu_pe_edi_root"
+              action="action_resumen" sequence="20"/>
+</odoo>

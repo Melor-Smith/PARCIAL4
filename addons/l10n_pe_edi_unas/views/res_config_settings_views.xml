@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- En el addon la clave SOL y el secreto GRE salen sin etiqueta: un cuadro vacío que no se
+         ve hasta escribir en él. -->
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.l10n_pe_edi_unas</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="pe_edi_sunat.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='l10n_pe_edi_sol_password']" position="replace">
+                <div class="row mt-2" groups="pe_edi_sunat.group_pe_edi_manager">
+                    <label for="l10n_pe_edi_sol_password" string="Clave SOL" class="col-lg-4 o_light_label"/>
+                    <field name="l10n_pe_edi_sol_password" password="True" class="col-lg-8"
+                           placeholder="Clave del usuario secundario SOL"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='l10n_pe_edi_gre_client_secret']" position="replace">
+                <div class="row mt-2" groups="pe_edi_sunat.group_pe_edi_manager">
+                    <label for="l10n_pe_edi_gre_client_secret" string="Client Secret" class="col-lg-4 o_light_label"/>
+                    <field name="l10n_pe_edi_gre_client_secret" password="True" class="col-lg-8"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

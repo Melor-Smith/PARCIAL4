@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Datos del conductor que pide la GRE 2.0 de SUNAT y el formulario del addon no tiene. -->
+    <record id="view_pe_edi_despatch_form" model="ir.ui.view">
+        <field name="name">pe.edi.despatch.form.inherit.l10n_pe_edi_unas</field>
+        <field name="model">pe.edi.despatch</field>
+        <field name="inherit_id" ref="pe_edi_sunat.view_pe_edi_despatch_form"/>
+        <field name="arch" type="xml">
+            <field name="conductor_nombre" position="after">
+                <field name="l10n_pe_unas_conductor_apellidos"/>
+                <field name="l10n_pe_unas_conductor_licencia" placeholder="Q12345678"/>
+            </field>
+        </field>
+    </record>
+</odoo>

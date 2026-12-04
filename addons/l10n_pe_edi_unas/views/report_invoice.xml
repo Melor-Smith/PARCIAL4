@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hereda la factura de Odoo ya extendida por pe_edi_sunat (QR, hash y "Representación
+         impresa"). Agrega, debajo de los totales, lo que la representación impresa debe mostrar
+         y el addon no trae: importe en letras, hora, forma de pago y cuotas (R.S. 193-2020),
+         detracción con la cuenta del Banco de la Nación y operaciones gratuitas. -->
+    <template id="report_invoice_document" inherit_id="pe_edi_sunat.report_invoice_document">
+        <!-- Después del contenedor de totales (que flota a la derecha): a todo el ancho. -->
+        <xpath expr="//div[@id='right-elements']/parent::div" position="after">
+            <t t-if="o.l10n_pe_edi_is_required and o.state == 'posted'">
+                <t t-set="sunat" t-value="o._l10n_pe_edi_unas_datos_impresion()"/>
+                <div class="mt-2 mb-1" name="l10n_pe_edi_unas_letras">
+                    <strong t-out="sunat['letras']"/>
+                </div>
+                <div class="row mb-2 avoid-page-break-inside" name="l10n_pe_edi_unas_sunat">
+                    <div t-att-class="'col-6' if sunat['detraccion'] else 'col-12'">
+                        <div t-if="sunat['hora']">
+                            <strong>Hora de emisión:</strong> <span t-out="sunat['hora']"/>
+                        </div>
+                        <div>
+                            <strong>Forma de pago:</strong> <span t-out="sunat['forma_pago']"/>
+                        </div>
+                        <t t-if="sunat['cuotas']">
+                            <div>
+                                <strong>Monto neto pendiente de pago:</strong>
+                                <span t-out="sunat['pendiente']"
+                                      t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                            </div>
+                            <table class="table table-sm mt-1 mb-0" style="width: auto;">
+                                <thead>
+                                    <tr><th>Cuota</th><th>Vencimiento</th><th class="text-end">Monto</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="sunat['cuotas']" t-as="cuota">
+                                        <td t-out="'%03d' % cuota[0]"/>
+                                        <td t-out="cuota[1]" t-options="{'widget': 'date'}"/>
+                                        <td class="text-end" t-out="cuota[2]"
+                                            t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                        <div class="mt-2" t-if="sunat['gratuitas']">
+                            <strong>TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE</strong>
+                            <div>Valor referencial de las operaciones gratuitas:
+                                <span t-out="sunat['gratuitas']"
+                                      t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></div>
+                        </div>
+                    </div>
+                    <div class="col-6" t-if="sunat['detraccion']">
+                        <div class="border p-2">
+                            <strong>Operación sujeta al Sistema de Pago de Obligaciones Tributarias con el
+                                Gobierno Central (SPOT)</strong>
+                            <div>Bien o servicio: <span t-out="sunat['detraccion']['codigo']"/> -
+                                <span t-out="sunat['detraccion']['nombre']"/></div>
+                            <div>Porcentaje: <span t-out="sunat['detraccion']['porcentaje']"
+                                                   t-options="{'widget': 'float', 'precision': 2}"/> %</div>
+                            <div>Monto de la detracción:
+                                <span t-out="sunat['detraccion']['importe_pen']"
+                                      t-options="{'widget': 'monetary', 'display_currency': sunat['soles']}"/></div>
+                            <div>Cta. Banco de la Nación N.°
+                                <span t-out="sunat['detraccion']['cuenta']"/></div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+</odoo>
