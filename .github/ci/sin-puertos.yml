@@ -1,0 +1,5 @@
+# Solo para la integración continua: en GitHub Actions nadie entra por el navegador, así que no se
+# publica el puerto de Odoo (y no depende de que el servidor tenga IPv6 para [::1]).
+services:
+  odoo:
+    ports: !reset []

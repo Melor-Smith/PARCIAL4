@@ -56,8 +56,9 @@ def verificar_firma(xml_bytes):
     return digest
 
 
-@tagged('post_install', '-at_install', 'l10n_pe_edi_unas')
-class TestComprobanteSunat(AccountTestInvoicingCommon):
+class ComunSunat(AccountTestInvoicingCommon):
+    """Empresa peruana de prueba con certificado, diario F001, cliente, impuestos y plazos. Sin
+    pruebas propias: la heredan TestComprobanteSunat y TestContratoAddon."""
 
     @classmethod
     @AccountTestInvoicingCommon.setup_country('pe')
@@ -67,6 +68,9 @@ class TestComprobanteSunat(AccountTestInvoicingCommon):
         # quien configura el certificado es el Administrador de Facturación Electrónica.
         cls.env.user.groups_id += (cls.env.ref('pe_edi_sunat.group_pe_edi_manager')
                                    + cls.env.ref('l10n_pe_accounting_pro.group_l10n_pe_accounting_user'))
+        # Un usuario en Perú: sin zona, entre las 19:00 y la medianoche de Lima la fecha UTC ya es
+        # la de mañana y las fechas de factura, vencimiento y generación no coincidirían.
+        cls.env.user.tz = 'America/Lima'
         cls.empresa = cls.company_data['company']
         cls.empresa.partner_id.write({
             'l10n_latam_identification_type_id': cls.env.ref('l10n_pe.it_RUC').id,
@@ -123,6 +127,10 @@ class TestComprobanteSunat(AccountTestInvoicingCommon):
     def _emitir(self, factura):
         factura._l10n_pe_edi_generate_and_sign()
         return base64.b64decode(factura.l10n_pe_edi_xml_file)
+
+
+@tagged('post_install', '-at_install', 'l10n_pe_edi_unas')
+class TestComprobanteSunat(ComunSunat):
 
     def test_hora_de_lima_si_el_usuario_no_tiene_zona(self):
         self.env.user.tz = False
@@ -242,10 +250,63 @@ class TestComprobanteSunat(AccountTestInvoicingCommon):
         self.assertEqual(linea.findtext('%sTotalAmount' % sac), '59.00')
         self.assertEqual(linea.findtext('.//{%s}CustomerAssignedAccountID' % CBC), '12345678')
         self.assertEqual(linea.findtext('{%s}TaxTotal/{%s}TaxAmount' % (CAC, CBC)), '9.00')
+        # SUNAT Beta exige la base y la tasa del IGV en cada línea (error 2992 sin ellas).
+        subtotal = linea.find('{%s}TaxTotal/{%s}TaxSubtotal' % (CAC, CAC))
+        self.assertEqual(subtotal.findtext('{%s}TaxableAmount' % CBC), '50.00')
+        self.assertEqual(subtotal.findtext('{%s}TaxCategory/{%s}Percent' % (CAC, CBC)), '18.00')
 
         # Una boleta no puede ir en una Comunicación de Baja.
         with self.assertRaisesRegex(Exception, 'Comunicación de Baja es para facturas'):
             baja.copy({'move_ids': [Command.set(boleta.ids)]})
+
+    def test_retencion_del_igv(self):
+        """Cliente agente de retención y operación mayor a S/ 700: AllowanceCharge 62 (3 %) y el
+        crédito por el monto neto (total - retención). Por debajo de S/ 700 no hay retención."""
+        agente = self.cliente.copy({'name': 'AGENTE DE RETENCION S.A.', 'l10n_pe_is_withholding_agent': True})
+        factura = self.init_invoice('out_invoice', partner=agente, invoice_date=self._hoy(),
+                                    amounts=[1000.0], taxes=[self.igv])
+        factura.invoice_payment_term_id = self.plazo_30
+        factura.action_post()
+        xml = self._emitir(factura)
+        verificar_firma(xml)
+        root = etree.fromstring(xml)
+        cargo = root.find('{%s}AllowanceCharge' % CAC)
+        self.assertEqual(cargo.findtext('{%s}ChargeIndicator' % CBC), 'false')
+        self.assertEqual(cargo.findtext('{%s}AllowanceChargeReasonCode' % CBC), '62')
+        self.assertEqual(cargo.findtext('{%s}MultiplierFactorNumeric' % CBC), '0.03')
+        self.assertEqual(cargo.findtext('{%s}Amount' % CBC), '35.40')
+        self.assertEqual(cargo.findtext('{%s}BaseAmount' % CBC), '1180.00')
+        # Orden del esquema UBL: después de la forma de pago y antes de los impuestos.
+        self.assertEqual(etree.QName(cargo.getnext()).localname, 'TaxTotal')
+        credito, cuota = root.findall('{%s}PaymentTerms' % CAC)
+        self.assertEqual(credito.findtext('{%s}Amount' % CBC), '1144.60')
+        self.assertEqual(cuota.findtext('{%s}Amount' % CBC), '1144.60')
+
+        pequena = self.init_invoice('out_invoice', partner=agente, invoice_date=self._hoy(),
+                                    amounts=[500.0], taxes=[self.igv], post=True)
+        self.assertIsNone(etree.fromstring(self._emitir(pequena)).find('{%s}AllowanceCharge' % CAC))
+
+    def test_bajas_sin_numeros_repetidos_y_con_plazo(self):
+        """Dos bajas del mismo día reciben números distintos (secuencia de Odoo), y una baja
+        fuera del plazo de 7 días se rechaza antes de enviarla a SUNAT."""
+        nombres = []
+        for _vez in range(2):
+            factura = self._factura([10.0], [self.igv])
+            self._emitir(factura)
+            factura.l10n_pe_edi_state = 'accepted'
+            baja = self.env['l10n_pe_edi_unas.resumen'].browse(factura.action_l10n_pe_edi_unas_anular()['res_id'])
+            baja.action_generar()
+            nombres.append(baja.name)
+        dia = self._hoy().strftime('%Y%m%d')
+        self.assertEqual(nombres, ['RA-%s-1' % dia, 'RA-%s-2' % dia])
+
+        antigua = self.init_invoice('out_invoice', partner=self.cliente, amounts=[10.0], taxes=[self.igv],
+                                    invoice_date=self._hoy() - timedelta(days=8), post=True)
+        self._emitir(antigua)
+        antigua.l10n_pe_edi_state = 'accepted'
+        baja = self.env['l10n_pe_edi_unas.resumen'].browse(antigua.action_l10n_pe_edi_unas_anular()['res_id'])
+        with self.assertRaisesRegex(UserError, 'Fuera de plazo'):
+            baja.action_generar()
 
     def test_xml_ascii_y_firma_valida(self):
         factura = self._factura([280.0], [self.igv])

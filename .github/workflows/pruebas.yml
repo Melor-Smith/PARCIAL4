@@ -1,0 +1,54 @@
+# Corre las pruebas automáticas del plugin l10n_pe_edi_unas en cada push y pull request:
+# levanta el mismo despliegue del README (Docker Compose, Odoo 18 + PostgreSQL 16) con claves
+# generadas al vuelo y ejecuta scripts/probar_plugin.sh. Si una prueba falla, el check queda en rojo.
+name: Pruebas del plugin
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/ci/sin-puertos.yml
+      COMPOSE_PROJECT_NAME: ci
+    steps:
+      - name: Código con el addon de terceros (submódulo)
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Claves de prueba (.env)
+        run: |
+          cp .env.example .env
+          for clave in POSTGRES_PASSWORD ODOO_MASTER_PASSWORD ODOO_ADMIN_PASSWORD; do
+            sed -i "s|^${clave}=.*|${clave}=$(openssl rand -hex 16)|" .env
+          done
+          # La base de trabajo no necesita el plugin: las pruebas lo instalan en una base aparte.
+          sed -i 's|^MODULOS=.*|MODULOS=|' .env
+
+      - name: Levantar Odoo y PostgreSQL
+        run: docker compose up -d
+
+      - name: Esperar a que Odoo termine de arrancar
+        run: |
+          for intento in $(seq 1 120); do
+            if docker compose logs odoo | grep -q "HTTP service (werkzeug) running"; then exit 0; fi
+            if [ -n "$(docker compose ps --status exited -q odoo)" ]; then break; fi
+            sleep 5
+          done
+          docker compose logs odoo | tail -100
+          exit 1
+
+      - name: Pruebas automáticas del plugin
+        run: bash scripts/probar_plugin.sh
+
+      - name: Registro de Odoo (si algo falló)
+        if: failure()
+        run: docker compose logs odoo | tail -200
+
+      - name: Desmontar
+        if: always()
+        run: docker compose down -v
