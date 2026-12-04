@@ -27,6 +27,7 @@ _logger = logging.getLogger(__name__)
 
 TIPOS_RA = ('01', '07', '08')
 TIPOS_RC = ('03', '07', '08')
+PLAZO_DIAS = 7
 
 
 class ResumenSunat(models.Model):
@@ -83,12 +84,39 @@ class ResumenSunat(models.Model):
     # ------------------------------------------------------------------
     # Generación
     # ------------------------------------------------------------------
+    def init(self):
+        # Ni con dos usuarios a la vez puede repetirse un identificador en la misma empresa.
+        self.env.cr.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS l10n_pe_edi_unas_resumen_nombre_unico "
+            "ON l10n_pe_edi_unas_resumen (company_id, name) WHERE name IS NOT NULL AND name != '/'")
+
     def _siguiente_identificador(self):
-        """RA-AAAAMMDD-n / RC-AAAAMMDD-n: correlativo por día de generación y tipo."""
-        prefijo = '%s-%s-' % (self.tipo, self.fecha_generacion.strftime('%Y%m%d'))
-        previos = self.search([('company_id', '=', self.company_id.id), ('name', '=like', prefijo + '%')])
-        numeros = [int(r.name.rsplit('-', 1)[1]) for r in previos if r.name.rsplit('-', 1)[1].isdigit()]
-        return prefijo + str(max(numeros, default=0) + 1)
+        """RA-AAAAMMDD-n / RC-AAAAMMDD-n con una secuencia de Odoo (ir.sequence, sin huecos y con
+        bloqueo de fila) que vuelve a 1 cada día: un rango de fechas de un solo día por fecha de
+        generación. Antes se calculaba "máximo + 1", que dos envíos simultáneos podían repetir."""
+        secuencia = self.env['ir.sequence'].sudo().search([
+            ('code', '=', 'l10n_pe_edi_unas.resumen.%s' % self.tipo),
+            ('company_id', 'in', (self.company_id.id, False))], order='company_id', limit=1)
+        if not secuencia:
+            raise UserError(self.env._("Falta la secuencia de %s: actualice el módulo l10n_pe_edi_unas.") % self.tipo)
+        dia = self.fecha_generacion
+        if not secuencia.date_range_ids.filtered(lambda rango: rango.date_from == dia and rango.date_to == dia):
+            self.env['ir.sequence.date_range'].sudo().create({
+                'sequence_id': secuencia.id, 'date_from': dia, 'date_to': dia, 'number_next': 1})
+        return secuencia.next_by_id(sequence_date=dia)
+
+    def _validar_plazo(self):
+        """SUNAT recibe la Comunicación de Baja y el Resumen Diario hasta el séptimo día
+        calendario siguiente a la emisión de los comprobantes. Fuera de plazo se rechaza: se
+        avisa antes de enviar (para anular entonces queda la nota de crédito)."""
+        dias = (self.fecha_generacion - self.fecha_referencia).days
+        if dias < 0:
+            raise UserError(self.env._("La fecha de emisión de los comprobantes no puede ser posterior a hoy."))
+        if dias > PLAZO_DIAS:
+            raise UserError(self.env._(
+                "Fuera de plazo: los comprobantes se emitieron el %(fecha)s, hace %(dias)d días, y SUNAT "
+                "solo acepta la baja o el resumen hasta %(plazo)d días calendario después. Para anular, "
+                "emita una nota de crédito.", fecha=self.fecha_referencia, dias=dias, plazo=PLAZO_DIAS))
 
     def _lineas_ra(self):
         lineas = []
@@ -119,6 +147,8 @@ class ResumenSunat(models.Model):
                     lambda l: l.tax_line_id.l10n_pe_edi_tax_code == '1000').mapped(
                     lambda l: abs(l.amount_currency))),
                 'valores': dict(valores),
+                'tasa_igv': (move.invoice_line_ids.tax_ids.filtered(
+                    lambda impuesto: impuesto.l10n_pe_edi_tax_code == '1000')[:1].amount or 18.0),
                 'referencia': (origen.l10n_latam_document_number, origen.l10n_latam_document_type_id.code)
                 if origen else None,
                 'estado': resumenes.ESTADO_ANULADO,
@@ -139,7 +169,13 @@ class ResumenSunat(models.Model):
         if not certificado:
             raise UserError(self.env._("Configura el certificado digital de la empresa."))
         if self.name == '/' or self.state == 'rejected':
+            # Fecha de generación = hoy en Lima (no la fecha en que se creó el borrador).
+            self.fecha_generacion = fields.Date.context_today(
+                self.with_context(tz=self.env.user.tz or 'America/Lima'))
+            self._validar_plazo()
             self.name = self._siguiente_identificador()
+        else:
+            self._validar_plazo()
         ruc = company.l10n_pe_edi_get_ruc()
         constructor = resumenes.comunicacion_baja if self.tipo == 'RA' else resumenes.resumen_diario
         lineas = self._lineas_ra() if self.tipo == 'RA' else self._lineas_rc()

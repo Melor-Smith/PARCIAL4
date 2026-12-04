@@ -24,6 +24,7 @@ Extiende los addons de terceros pe_edi_sunat y l10n_pe_accounting_pro sin modifi
         'security/ir.model.access.csv',
         'data/res_users_data.xml',
         'data/report_paperformat.xml',
+        'data/ir_sequence_data.xml',
         'views/account_move_views.xml',
         'views/res_config_settings_views.xml',
         'views/account_journal_views.xml',

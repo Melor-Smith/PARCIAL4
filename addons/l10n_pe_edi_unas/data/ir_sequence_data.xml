@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Identificadores RA-AAAAMMDD-n y RC-AAAAMMDD-n. "no_gap" bloquea la fila al numerar: dos
+         envíos simultáneos no pueden recibir el mismo número. El correlativo vuelve a 1 cada día
+         porque el modelo crea un rango de fechas de un solo día (resumen_sunat.py). -->
+    <record id="secuencia_comunicacion_baja" model="ir.sequence">
+        <field name="name">SUNAT - Comunicación de Baja (RA)</field>
+        <field name="code">l10n_pe_edi_unas.resumen.RA</field>
+        <field name="prefix">RA-%(year)s%(month)s%(day)s-</field>
+        <field name="padding">1</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="implementation">no_gap</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="secuencia_resumen_diario" model="ir.sequence">
+        <field name="name">SUNAT - Resumen Diario (RC)</field>
+        <field name="code">l10n_pe_edi_unas.resumen.RC</field>
+        <field name="prefix">RC-%(year)s%(month)s%(day)s-</field>
+        <field name="padding">1</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="implementation">no_gap</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

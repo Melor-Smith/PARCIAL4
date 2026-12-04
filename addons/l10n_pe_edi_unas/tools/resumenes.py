@@ -105,12 +105,17 @@ def resumen_diario(identificador, fecha_referencia, fecha_generacion, ruc, razon
             pago = _sub(nodo, SAC, 'BillingPayment')
             _sub(pago, CBC, 'PaidAmount', _importe(importe), currencyID=moneda)
             _sub(pago, CBC, 'InstructionID', codigo)
-        # El IGV va siempre, aunque sea 0.
+        # El IGV va siempre, aunque sea 0, con su base y su tasa: sin cbc:Percent, SUNAT Beta
+        # rechaza el resumen con 2992 "Tasa del tributo faltante para código 1000" (el OSE-demo de
+        # Nubefact no lo exigía).
         impuestos = _sub(nodo, CAC, 'TaxTotal')
         _sub(impuestos, CBC, 'TaxAmount', _importe(linea['igv']), currencyID=moneda)
         subtotal = _sub(impuestos, CAC, 'TaxSubtotal')
+        _sub(subtotal, CBC, 'TaxableAmount', _importe(linea['valores'].get('01', 0.0)), currencyID=moneda)
         _sub(subtotal, CBC, 'TaxAmount', _importe(linea['igv']), currencyID=moneda)
-        esquema = _sub(_sub(subtotal, CAC, 'TaxCategory'), CAC, 'TaxScheme')
+        categoria = _sub(subtotal, CAC, 'TaxCategory')
+        _sub(categoria, CBC, 'Percent', '%.2f' % linea.get('tasa_igv', 18.0))
+        esquema = _sub(categoria, CAC, 'TaxScheme')
         _sub(esquema, CBC, 'ID', '1000')
         _sub(esquema, CBC, 'Name', 'IGV')
         _sub(esquema, CBC, 'TaxTypeCode', 'VAT')
