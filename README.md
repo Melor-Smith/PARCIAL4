@@ -162,10 +162,11 @@ Se agrega al despliegue con Docker (modo A) el addon `l10n_pe_accounting_pro`, c
 
 **El addon no está en este repositorio** (licencia OPL-1): se descarga aparte y se copia a `addons/`. Las carpetas `addons/pe_edi_sunat/` y `addons/l10n_pe_accounting_pro/` están en el `.gitignore`.
 
-Resumen (los pasos completos están en [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md)):
+Ejecutar en la terminal de Ubuntu (WSL). Resumen (los pasos completos están en [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md)):
 ```bash
 cd odoo-despliegue-unas
 git clone -b 18.0 https://github.com/luissalvador1987/l10n_pe_accounting_pro.git ../sunat-addon
+git -C ../sunat-addon checkout d9318da      # versión probada
 cp -r ../sunat-addon/pe_edi_sunat ../sunat-addon/l10n_pe_accounting_pro addons/
 bash scripts/fix_ascii_xml.sh        # corrección de tildes para el validador de Nubefact
 docker compose up -d
