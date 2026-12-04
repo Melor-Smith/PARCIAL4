@@ -121,3 +121,13 @@ No usar nunca `docker compose down -v`: borra las bases de datos.
 | "La cuenta bancaria de su empresa no es de confianza" | Regla de Odoo 18 | Aprobar la cuenta en Contactos → Cuentas bancarias |
 
 Más casos en [`INCIDENCIAS.md`](INCIDENCIAS.md).
+
+## Seguridad (despliegue de demostración)
+- `iniciar.sh` no arranca si una clave de `.env` es de ejemplo o tiene menos de 12 caracteres; el
+  `.env` no se sube al repositorio.
+- Odoo solo escucha en este equipo (`127.0.0.1` y `::1`, puerto 8070) y no muestra la lista de bases
+  (`list_db = False`).
+- Las imágenes tienen versión fija: `postgres:16.16` y `odoo:18.0-20261124`.
+- El addon guarda la clave SOL y el certificado en la base; el plugin los oculta a quien no es
+  administrador de SUNAT (`models/seguridad.py`).
+- El certificado de prueba (`.pfx`, `.key`, `.crt`) no se sube al repositorio.

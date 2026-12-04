@@ -212,10 +212,13 @@ Sobre el despliegue con Docker (modo A) se cargan dos capas de plugins:
 Con `docker compose up -d` el plugin se instala solo (paso 4 del modo A). Configuración y emisión:
 [`docs/PARCIAL4_SUNAT.md`](docs/PARCIAL4_SUNAT.md).
 
-**Resultado:** 15 documentos aceptados por el OSE-demo de Nubefact con el mismo hash que Odoo
-(facturas gravadas, exoneradas, inafectas, a crédito, con detracción en soles y en dólares, con
-bonificación gratuita; boletas; notas de crédito y débito; Comunicación de Baja y Resumen
-Diario), una factura aceptada por SUNAT Beta (CDR 0) y 23 pruebas automáticas sin fallas, que GitHub Actions corre en cada push. La misma
+**Resultado:** el lote definitivo de 12 documentos emitidos con el plugin (facturas gravada,
+exonerada, inafecta, a crédito, con detracción, con retención y con bonificación gratuita;
+boleta; notas de crédito y débito; Comunicación de Baja y Resumen Diario) recibió CDR 0 de
+**SUNAT Beta**; en el OSE-demo de Nubefact se aceptaron 11 y la factura con retención fue
+rechazada (3262) porque el cliente de prueba no está en el padrón de agentes de retención
+([`lote3`](docs/evidencia-plugin/sunat-beta/lote3/README.md)). Hay 23 pruebas automáticas sin
+fallas, que GitHub Actions corre en cada push. La misma
 factura exonerada que el addon solo hace rechazar (error 2377) es aceptada con el plugin. La guía
 de remisión del addon fallaba en el esquema (0306): corregida, pasa el XSD, y la aceptación final
 quedó pendiente por una falla del servidor de SUNAT (5000) ([`docs/VALIDACION.md`](docs/VALIDACION.md)).
