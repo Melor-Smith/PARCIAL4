@@ -9,7 +9,27 @@ set -euo pipefail
 
 : "${PASSWORD:?Falta POSTGRES_PASSWORD: copie .env.example a .env y ponga sus claves}"
 : "${ODOO_MASTER_PASSWORD:?Falta ODOO_MASTER_PASSWORD: copie .env.example a .env y ponga sus claves}"
+: "${ODOO_ADMIN_PASSWORD:?Falta ODOO_ADMIN_PASSWORD: copie .env.example a .env y ponga sus claves}"
 BASE="${ODOO_DB:-odoo_docker}"
+
+# 0. Claves débiles: Odoo no arranca con las de ejemplo ni con claves cortas. Dejarlas pasar
+#    con un aviso no basta: el aviso se pierde en el registro y la clave "cambiar" queda en uso.
+exigir_clave_fuerte() {
+    local nombre="$1" valor="$2"
+    case "${valor,,}" in
+        cambiar|odoo|admin|password|contrasena|contraseña|123456|12345678|changeme|secret|postgres)
+            echo "[iniciar] ERROR: ${nombre} tiene una clave de ejemplo ('${valor}'). Póngale una propia en .env." >&2
+            echo "[iniciar]        Para generar una: openssl rand -base64 18" >&2
+            exit 1 ;;
+    esac
+    if [ "${#valor}" -lt 12 ]; then
+        echo "[iniciar] ERROR: ${nombre} tiene menos de 12 caracteres. Genere una con: openssl rand -base64 18" >&2
+        exit 1
+    fi
+}
+exigir_clave_fuerte POSTGRES_PASSWORD "$PASSWORD"
+exigir_clave_fuerte ODOO_MASTER_PASSWORD "$ODOO_MASTER_PASSWORD"
+exigir_clave_fuerte ODOO_ADMIN_PASSWORD "$ODOO_ADMIN_PASSWORD"
 
 # 1. Configuración efectiva. Solo existe dentro del contenedor, legible solo por el usuario odoo.
 #    Con ella, "odoo -c /tmp/odoo.conf" funciona también desde "docker compose exec".

@@ -20,3 +20,6 @@ addons/l10n_pe_accounting_pro/
 *.key
 *.crt
 *.bak
+
+# Archivos temporales de Word
+~$*
