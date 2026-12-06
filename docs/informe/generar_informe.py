@@ -378,7 +378,7 @@ def indices(documento):
     salto_de_pagina(documento)
     titulo_sin_indice(documento, 'ÍNDICE')
     p = parrafo(documento, sangria=False)
-    campo(p, 'TOC \\o "1-3" \\h \\z \\u', 'Índice: abrir en Word y actualizar campos (F9).')
+    campo(p, 'TOC \\o "1-2" \\h \\z \\u', 'Índice: abrir en Word y actualizar campos (F9).')
     salto_de_pagina(documento)
     titulo_sin_indice(documento, 'ÍNDICE DE TABLAS')
     p = parrafo(documento, sangria=False)
@@ -393,84 +393,59 @@ def resumen(documento):
     salto_de_pagina(documento)
     titulo_sin_indice(documento, 'RESUMEN')
     parrafo(documento, (
-        'El Parcial 4 del curso de Arquitectura de Software pidió integrar el addon de facturación '
-        'electrónica `l10n_pe_accounting_pro` al despliegue de Odoo 18 hecho con Docker. El objetivo '
-        'fue extender el núcleo monolítico de Odoo mediante módulos (plugins), sin modificar su código '
-        'ni el del addon de terceros, y emitir comprobantes que cumplan las reglas de la '
-        'Superintendencia Nacional de Aduanas y de Administración Tributaria (SUNAT). Se analizó el '
-        'código del addon, se desarrolló un módulo propio que lo extiende por herencia de modelos, '
-        'vistas y reportes, y se validó cada comprobante con cuatro criterios: el operador de '
-        'servicios electrónicos (OSE) de demostración de Nubefact, el esquema XSD de UBL 2.1, la firma '
-        'XMLDSig y el ambiente Beta de SUNAT. El análisis encontró defectos reales: codificación del '
-        'XML, códigos del Catálogo 05, ausencia de crédito con cuotas, de detracción, de retención y de '
-        'anulaciones, y secretos legibles por cualquier usuario. El módulo propio los corrigió: los 12 '
-        'documentos del lote definitivo, entre facturas, boleta, notas, comunicación de baja y resumen '
-        'diario, obtuvieron su constancia de recepción de SUNAT Beta; 15 documentos de prueba fueron '
-        'aceptados por el OSE con el mismo resumen criptográfico que generó Odoo; y 23 pruebas '
-        'automáticas, ejecutadas en integración continua, verifican las correcciones. Se concluye que la arquitectura de '
-        'plugins permite corregir y ampliar un componente de terceros de forma aislada, reproducible y '
-        'verificable.'))
+        "En el Parcial 4 del curso de Arquitectura de Software teníamos que integrar el addon de "
+        "facturación electrónica `l10n_pe_accounting_pro` a nuestro despliegue de Odoo 18 con Docker, "
+        "siguiendo una arquitectura de plugins: extender Odoo con módulos, sin cambiar su código ni el "
+        "del addon. Al revisar el addon y probar sus comprobantes encontramos fallas frente a las reglas "
+        "de la Superintendencia Nacional de Aduanas y de Administración Tributaria (SUNAT): el documento "
+        "en lenguaje de marcado extensible (XML) salía con tildes que el validador rechazaba, usaba un "
+        "código equivocado del Catálogo 05 y no traía venta al crédito, detracción, retención ni "
+        "anulaciones. En lugar de editar el addon, escribimos un módulo propio, `l10n_pe_edi_unas`, que "
+        "lo extiende por herencia. Cada comprobante lo revisamos con el operador de servicios "
+        "electrónicos (OSE) de demostración de Nubefact, el esquema del lenguaje universal de negocios "
+        "(UBL) 2.1, la firma digital y el ambiente Beta de SUNAT. En las pruebas, el OSE aceptó 15 "
+        "documentos con el mismo resumen criptográfico que muestra Odoo. En el lote final, los 12 "
+        "documentos emitidos con el plugin recibieron la constancia de SUNAT Beta; Nubefact aceptó 11 y "
+        "rechazó la factura con retención porque nuestro cliente de prueba no está en el padrón de "
+        "agentes de retención. Además, 23 pruebas automáticas revisan las correcciones en cada cambio "
+        "del repositorio. Concluimos que un plugin permite corregir y ampliar un módulo de terceros sin "
+        "tocar su código, siempre que se verifique contra validadores reales."))
     parrafo(documento, '**Palabras clave:** comprobante de pago, firma digital, herencia de módulos, '
                        'operador de servicios electrónicos, UBL 2.1.', sangria=False)
-
-    salto_de_pagina(documento)
-    titulo_sin_indice(documento, 'ABSTRACT')
-    parrafo(documento, '**%s**' % TITULO_EN, centrado=True, sangria=False)
-    parrafo(documento, (
-        'The fourth assignment of the Software Architecture course required adding the '
-        '`l10n_pe_accounting_pro` electronic invoicing add-on to the Odoo 18 deployment built with '
-        'Docker. The goal was to extend Odoo\'s monolithic core through modules (plugins), without '
-        'changing its code or the third-party add-on, and to issue documents that comply with the rules '
-        'of the Peruvian tax authority (SUNAT). The add-on code was analysed, a custom module was built '
-        'that extends it through model, view and report inheritance, and every document was validated '
-        'with four criteria: the Nubefact demo electronic services operator (OSE), the UBL 2.1 XSD '
-        'schema, the XMLDSig signature and the SUNAT Beta environment. The analysis found real defects: '
-        'XML encoding, Catalogue 05 codes, and missing instalment credit, withholding, detraction and '
-        'voiding documents, as well as secrets readable by any user. The custom module fixed them: the '
-        '12 documents of the final batch, including invoices, a sales receipt, notes, a voiding '
-        'notice and a daily summary, obtained their SUNAT Beta receipt; 15 test documents were accepted '
-        'by the OSE with the same digest produced by Odoo; and 23 automated tests, run in continuous '
-        'integration, verify the fixes. Plugin architecture makes it possible to fix and extend a third-party component in an '
-        'isolated, reproducible and verifiable way.'))
-    parrafo(documento, '**Keywords:** payment document, digital signature, module inheritance, '
-                       'electronic services operator, UBL 2.1.', sangria=False)
 
 
 def introduccion(documento):
     capitulo(documento, 'I. INTRODUCCIÓN', primera=True)
     for texto in (
-        'Las empresas peruanas que emiten comprobantes electrónicos dependen de un sistema de gestión '
-        'que genere el documento en el formato que exige la administración tributaria, lo firme y lo '
-        'envíe para su validación. Odoo es un sistema de gestión empresarial de código abierto cuyo '
-        'núcleo es monolítico: un solo proceso, una sola base de datos y un solo motor de acceso a '
-        'datos. Sin embargo, casi toda su funcionalidad se organiza en módulos que se agregan sobre ese '
-        'núcleo. La facturación electrónica peruana no viene completa en la edición comunitaria, por lo '
-        'que se recurre a módulos de terceros, como el addon `l10n_pe_accounting_pro`, cuyo código no '
-        'controla quien lo instala.',
-        'El problema que aborda este trabajo es cómo incorporar un módulo de terceros a un despliegue de '
-        'Odoo 18 y, cuando ese módulo no cumple todas las reglas tributarias, corregirlo sin modificar '
-        'su código ni el de Odoo, de modo que la solución sobreviva a las actualizaciones del autor y '
-        'pueda comprobarse de forma independiente. Editar directamente el código ajeno resuelve el '
-        'síntoma, pero la corrección se pierde en la siguiente actualización y no se puede distinguir '
-        'lo propio de lo ajeno.',
-        'Este informe presenta la versión final del trabajo. Un primer avance del grupo (Alvarado Ichpas '
-        'et al., 2026), preparado por Salazar Ramos, instaló el addon en el despliegue, configuró los '
-        'permisos y un certificado de prueba, y logró que la factura F001-00000008 fuera aceptada por '
-        'SUNAT Beta y por el operador de demostración de Nubefact. Para ello modificó una línea del '
-        'código del addon y dejó registradas como limitaciones el código del Catálogo 05, la venta al '
-        'crédito, la detracción y las bajas. La versión final parte de ese avance y resuelve esas '
-        'limitaciones con un plugin propio, sin modificar el addon; el primer avance se conserva en '
-        '`docs/v1/` del repositorio.',
-        'El trabajo se justifica porque muestra, sobre un caso real, el valor de la arquitectura de '
-        'plugins: el addon de terceros y el módulo del equipo conviven como capas independientes, cada '
-        'una con su origen, su licencia y sus pruebas. Además, cada corrección se respalda con la '
-        'respuesta de un operador de servicios electrónicos autorizado y con pruebas automáticas, y no '
-        'solo con la afirmación de que funciona.',
-        'El alcance comprende un caso de ejemplo con validación técnica real: la empresa es de '
-        'demostración, los comprobantes se validan en el ambiente Beta de SUNAT y en el operador de '
-        'demostración de Nubefact, y no tienen efecto tributario. Se cubren facturas, boletas, notas de '
-        'crédito y de débito, la comunicación de baja, el resumen diario y la guía de remisión. El paso a '
-        'producción requiere datos legales de una empresa real y queda fuera del alcance.',
+        "Para emitir comprobantes electrónicos en el Perú, una empresa necesita un sistema que genere "
+        "cada documento en el formato XML (lenguaje de marcado extensible) que pide la Superintendencia "
+        "Nacional de Aduanas y de Administración Tributaria (SUNAT), lo firme y lo envíe para su "
+        "validación. Odoo es un sistema de gestión de código abierto con un núcleo monolítico: un solo "
+        "proceso y una sola base de datos. Aun así, casi todo lo que hace Odoo viene en módulos que se "
+        "instalan sobre ese núcleo. La edición comunitaria no trae completa la facturación electrónica "
+        "peruana, así que se usan módulos de terceros como el addon `l10n_pe_accounting_pro`, cuyo "
+        "código no controlamos.",
+        "El problema que nos tocó resolver fue cómo agregar ese módulo ajeno a nuestro despliegue de "
+        "Odoo 18 y, cuando no cumple alguna regla tributaria, cómo corregirlo sin cambiar su código ni "
+        "el de Odoo. Editar el código ajeno arregla el síntoma, pero la corrección se pierde en la "
+        "siguiente actualización del autor y ya no se distingue qué es nuestro y qué es suyo.",
+        "Este informe presenta la versión final del trabajo. En un primer avance, Salazar Ramos instaló "
+        "el addon, configuró los permisos y un certificado de prueba, y consiguió que la factura "
+        "F001-00000008 fuera aceptada por SUNAT Beta y por el validador de Nubefact. Para eso tuvo que "
+        "cambiar una línea del código del addon, y dejó anotadas varias limitaciones: el código del "
+        "Catálogo 05, la venta al crédito, la detracción y las bajas. En esta versión partimos de ese "
+        "avance y resolvimos esas limitaciones con un plugin propio, sin tocar el addon. El primer "
+        "avance se conserva en `docs/v1/` del repositorio.",
+        "Elegimos este caso porque nos dejó ver en la práctica para qué sirve una arquitectura de "
+        "plugins: el addon queda tal como lo publicó su autor y nuestras correcciones van en un módulo "
+        "aparte, con sus propias pruebas. Tampoco nos bastó con que Odoo dijera que todo estaba bien; "
+        "cada comprobante lo mandamos a SUNAT Beta y a Nubefact para ver qué respondían.",
+        "Es un caso de ejemplo, pero con validación técnica real. La empresa es de demostración y los "
+        "comprobantes se validaron en el ambiente Beta de SUNAT y en el operador de servicios "
+        "electrónicos (OSE) de demostración de Nubefact, así que no tienen efecto tributario. Probamos "
+        "facturas, boletas, notas de crédito y de débito, la comunicación de baja, el resumen diario y la "
+        "guía de remisión. Pasar a producción necesita los datos legales de una empresa real, y eso quedó "
+        "fuera de nuestro alcance.",
     ):
         parrafo(documento, texto)
 
@@ -491,86 +466,67 @@ def introduccion(documento):
 
 def revision_literatura(documento):
     capitulo(documento, 'II. REVISIÓN DE LITERATURA')
-    documento.add_heading('2.1 Arquitectura monolítica y arquitectura de plugins', level=2)
+    documento.add_heading('2.1 Arquitectura de plugins y módulos de Odoo', level=2)
     parrafo(documento, (
-        'Richards y Ford (2020) describen la arquitectura de microkernel, o de plugins, como un sistema '
-        'central mínimo al que se agregan componentes independientes que extienden su funcionalidad. El '
-        'sistema central define los puntos de extensión y el registro de componentes; cada plugin '
-        'contiene su propia lógica y puede agregarse o retirarse sin alterar el núcleo. Esta '
-        'organización es compatible con un despliegue monolítico: todo se ejecuta en un mismo proceso, '
-        'pero el código se divide en unidades que se instalan por separado.'))
-    documento.add_heading('2.2 Módulos de Odoo', level=2)
+        "Richards y Ford (2020) llaman arquitectura de microkernel, o de plugins, a un sistema con un "
+        "núcleo pequeño al que se le agregan componentes independientes, que se pueden poner o quitar "
+        "sin tocar el núcleo. Odoo funciona así aunque se despliegue como un solo proceso: cada módulo "
+        "es una carpeta con un archivo `__manifest__.py` que declara sus dependencias (`depends`), y "
+        "puede crear modelos nuevos (`_name`), extender los que ya existen (`_inherit`), sobrescribir un "
+        "método llamando al original con `super()` y heredar vistas y reportes (Odoo S.A., 2024). El "
+        "addon `l10n_pe_accounting_pro` (Designweblp, s. f.) es uno de esos módulos."))
+    documento.add_heading('2.2 Reglas de SUNAT que aplica el plugin', level=2)
     parrafo(documento, (
-        'En Odoo, cada módulo es una carpeta con un archivo `__manifest__.py` que declara su nombre, '
-        'su versión, su licencia, sus dependencias (`depends`) y sus archivos de datos y vistas (Odoo '
-        'S.A., 2024). El servidor busca los módulos en las carpetas indicadas por `addons_path` y los '
-        'carga en el orden de sus dependencias. Un módulo puede crear modelos nuevos (`_name`), que '
-        'generan tablas nuevas, o extender modelos existentes (`_inherit`), que agregan columnas a '
-        'tablas existentes; puede sobrescribir métodos y llamar a la versión original con `super()`, y '
-        'heredar vistas y reportes mediante expresiones `xpath`.'))
-    documento.add_heading('2.3 Comprobantes electrónicos en formato UBL 2.1', level=2)
-    parrafo(documento, (
-        'El lenguaje universal de negocios (UBL, por sus siglas en inglés) versión 2.1 define los '
-        'esquemas XML de documentos comerciales como la factura, la nota de crédito, la nota de débito y '
-        'la guía de despacho (Organization for the Advancement of Structured Information Standards '
-        '[OASIS], 2013). SUNAT adopta UBL 2.1 y lo complementa con catálogos de códigos propios: el '
-        'Catálogo 05 fija, para cada tributo, su código, su nombre y su código internacional; por '
-        'ejemplo, el exonerado (9997) se declara con `VAT` y el inafecto (9998) con `FRE` (Superintendencia '
-        'Nacional de Aduanas y de Administración Tributaria [SUNAT], 2017).'))
-    documento.add_heading('2.4 Firma digital XML', level=2)
-    parrafo(documento, (
-        'Cada comprobante se firma con la firma XML (XMLDSig) de tipo envuelta: el resumen '
-        'criptográfico (`DigestValue`) se calcula sobre el documento sin la firma, en su forma canónica, '
-        'y luego se firma con la llave privada del certificado (World Wide Web Consortium [W3C], 2008). '
-        'La forma canónica normaliza la representación del XML, de modo que dos archivos con distinta '
-        'codificación de caracteres pero el mismo contenido producen el mismo resumen (W3C, 2001).'))
-    documento.add_heading('2.5 Forma de pago, detracción y retención', level=2)
-    parrafo(documento, (
-        'Desde 2021 la factura debe indicar si la venta es al contado o al crédito y, en este caso, el '
-        'monto neto pendiente de pago y cada cuota con su fecha de vencimiento (SUNAT, 2020). Las '
-        'operaciones sujetas al Sistema de Pago de Obligaciones Tributarias (SPOT) llevan el código del '
-        'bien o servicio, el porcentaje, el monto de la detracción y la cuenta del Banco de la Nación '
-        '(SUNAT, 2004). Cuando el cliente es agente de retención del impuesto general a las ventas '
-        '(IGV), retiene el 3 % de las operaciones mayores a S/ 700, salvo que estén sujetas a detracción '
-        '(SUNAT, 2002).'))
+        "SUNAT usa el lenguaje universal de negocios (UBL, por sus siglas en inglés) versión 2.1 "
+        "(Organization for the Advancement of Structured Information Standards [OASIS], 2013) y le suma "
+        "sus catálogos; en el Catálogo 05, el exonerado (9997) se declara con `VAT` y el inafecto (9998) "
+        "con `FRE` (Superintendencia Nacional de Aduanas y de Administración Tributaria [SUNAT], 2017). "
+        "Cada comprobante lleva una firma XML (XMLDSig) cuyo resumen (`DigestValue`) se calcula sobre la "
+        "forma canónica del documento (World Wide Web Consortium [W3C], 2001, 2008). La factura debe "
+        "indicar si la venta es al contado o al crédito, con sus cuotas (SUNAT, 2020); las operaciones "
+        "con detracción llevan el código, el porcentaje, el monto y la cuenta del Banco de la Nación "
+        "(SUNAT, 2004); y si el cliente es agente de retención del impuesto general a las ventas (IGV), "
+        "retiene el 3 % de las operaciones mayores a S/ 700 (SUNAT, 2002)."))
 
 
 def materiales_metodos(documento):
     capitulo(documento, 'III. MATERIALES Y MÉTODOS')
     documento.add_heading('3.1 Lugar de ejecución', level=2)
     parrafo(documento, (
-        'El trabajo se desarrolló en la ciudad de Tingo María, provincia de Leoncio Prado, departamento '
-        'de Huánuco, en equipos personales de los integrantes. La validación se hizo en servicios '
-        'remotos: el ambiente Beta de SUNAT y el OSE de demostración de Nubefact.'))
+        "El trabajo se hizo como parte del curso de Arquitectura de Software de la UNAS, en Tingo María "
+        "(Huánuco), en las computadoras personales de los integrantes. La validación se hizo en servicios "
+        "remotos: el ambiente Beta de SUNAT y el OSE de demostración de Nubefact."))
     documento.add_heading('3.2 Material y métodos', level=2)
     documento.add_heading('3.2.1 Materiales y equipos', level=3)
     parrafo(documento, (
-        'Se usó una computadora con Windows 11 y Docker Desktop 29.8.2; la imagen oficial '
-        '`odoo:18.0-20261124` de Odoo 18 y `postgres:16.16`; el addon `l10n_pe_accounting_pro` en el '
-        'commit `d9318da` como submódulo de Git; Python 3.12 para el modo desde código fuente; un '
-        'certificado digital autofirmado RSA de 2048 bits para el ambiente Beta; el sitio '
-        'probar-xml.nubefact.com; los esquemas XSD de UBL 2.1 de OASIS; y GitHub con GitHub Actions '
-        'para el control de versiones y la integración continua.'))
+        "Usamos una computadora con Windows 11 y Docker Desktop 29.8.2, con Docker Compose (Docker Inc., "
+        "2024); Odoo 18 (imagen `odoo:18.0-20261124`) y PostgreSQL 16 (imagen `postgres:16.16`); el addon `l10n_pe_accounting_pro` en el commit "
+        "`d9318da`, agregado como submódulo de Git; Python 3.12 para el modo desde código fuente; un "
+        "certificado autofirmado RSA de 2048 bits para el ambiente Beta; el sitio "
+        "probar-xml.nubefact.com; los esquemas XSD de UBL 2.1 publicados por OASIS; y GitHub con GitHub "
+        "Actions para el control de versiones y la integración continua."))
     documento.add_heading('3.2.2 Metodología', level=3)
     pasos = [
         ('Despliegue reproducible (objetivo específico 1).',
-         'Se describió el despliegue en un archivo `docker-compose.yml` con versiones fijas, claves '
-         'obligatorias en un archivo `.env` y un script de arranque que crea la base con la '
-         'localización peruana e instala los módulos. La reproducibilidad se comprobó levantando una '
-         'copia limpia del repositorio en un proyecto aislado.'),
+         "Dejamos todo el despliegue en un archivo `docker-compose.yml` con versiones fijas, claves "
+         "obligatorias en un archivo `.env` y un script de arranque que crea la base con la localización "
+         "peruana e instala los módulos. Para comprobar que se podía reproducir, levantamos una copia "
+         "limpia del repositorio en un proyecto aparte."),
         ('Análisis del addon (objetivo específico 2).',
-         'Se revisó el código del addon frente a los catálogos y resoluciones de SUNAT y se confirmó '
-         'cada hallazgo con una prueba o con la respuesta del OSE.'),
+         "Leímos el código del addon comparándolo con los catálogos y resoluciones de SUNAT. No dimos "
+         "ningún hallazgo por bueno solo por leer el código: cada uno lo confirmamos con una prueba o con "
+         "la respuesta del OSE."),
         ('Desarrollo del plugin (objetivo específico 3).',
-         'Se creó el módulo `l10n_pe_edi_unas`, que depende de los dos módulos del addon y los extiende '
-         'por herencia, sin copiar ni modificar su código.'),
+         "Creamos el módulo `l10n_pe_edi_unas`. Depende de los dos módulos del addon y los extiende por "
+         "herencia, sin copiar ni cambiar su código."),
         ('Validación (objetivo específico 4).',
-         'Cada XML se validó con cuatro criterios: el OSE de demostración de Nubefact, con la opción '
-         '«Firmar» desactivada; el esquema XSD de UBL 2.1; la firma XMLDSig; y el ambiente Beta de '
-         'SUNAT. Se exigió que el resumen que devuelve el OSE fuera igual al que muestra Odoo.'),
+         "Cada XML pasó por cuatro filtros: el OSE de demostración de Nubefact, con la opción «Firmar» "
+         "desactivada para que revise nuestra propia firma; el esquema XSD de UBL 2.1; la verificación de "
+         "la firma XMLDSig; y el ambiente Beta de SUNAT. Además, revisamos que el resumen que devuelve el "
+         "OSE fuera el mismo que muestra Odoo."),
         ('Pruebas automáticas (objetivo específico 5).',
-         'Se escribieron pruebas de Odoo que generan, firman y verifican comprobantes en una base '
-         'temporal, y un flujo de GitHub Actions que las ejecuta en cada cambio.'),
+         "Escribimos pruebas de Odoo que generan, firman y verifican comprobantes en una base temporal, "
+         "y un flujo de GitHub Actions que las corre cada vez que cambia el repositorio."),
     ]
     for titulo, texto in pasos:
         parrafo(documento, '**%s** %s' % (titulo, texto))
@@ -581,11 +537,11 @@ def resultados(documento):
 
     documento.add_heading('4.1 Despliegue reproducible', level=2)
     parrafo(documento, (
-        'La **Tabla 1** resume los componentes del despliegue. Un solo comando, `docker compose up -d`, '
-        'crea la base peruana e instala el plugin, que arrastra al addon por sus dependencias. El '
-        'despliegue se levantó desde una copia limpia del repositorio, en un proyecto aislado, y las '
-        'pruebas automáticas pasaron también en esa copia.'))
-    tabla(documento, 'Componentes y configuración del despliegue.',
+        "La **Tabla 1** resume cómo quedó el despliegue. Con un solo comando, `docker compose up -d`, se "
+        "crea la base peruana y se instala el plugin, que a su vez trae al addon por sus dependencias. Lo "
+        "probamos desde una copia limpia del repositorio, en un proyecto aparte, y las pruebas "
+        "automáticas también pasaron ahí."))
+    tabla(documento, 'Componentes del despliegue.',
           ['Componente', 'Configuración', 'Motivo'],
           [['Odoo', 'Imagen `odoo:18.0-20261124`', 'Versión fija: todo el equipo ejecuta la misma'],
            ['PostgreSQL', '`postgres:16.16`, base en UTF8, sin puerto publicado', 'Requisito de Odoo y seguridad'],
@@ -600,13 +556,13 @@ def resultados(documento):
 
     documento.add_heading('4.2 Arquitectura de plugins', level=2)
     parrafo(documento, (
-        'La **Figura 1** muestra las tres capas: el núcleo de Odoo, el addon de terceros y el plugin '
-        'del equipo, unidas por la clave `depends` de cada manifiesto. Ni el núcleo ni el addon tienen '
-        'cambios: el plugin hereda sus modelos, vistas y reportes. La **Tabla 2** cuantifica lo que '
-        'cada capa agregó a la base de datos.'))
+        "La **Figura 1** muestra las tres capas: el núcleo de Odoo, el addon de terceros y nuestro "
+        "plugin, unidas por la clave `depends` de cada manifiesto. Ni el núcleo ni el addon tienen "
+        "cambios; el plugin hereda sus modelos, vistas y reportes. En la **Tabla 2** contamos lo que cada "
+        "capa agregó a la base de datos."))
     figura(documento, 'figura1_arquitectura.png',
-           'Capas de la arquitectura: núcleo de Odoo, addon de terceros y plugin del equipo.')
-    tabla(documento, 'Cambios en la base de datos al instalar el addon y el plugin.',
+           'Capas de la arquitectura.')
+    tabla(documento, 'Cambios en la base de datos.',
           ['Capa', 'Tablas nuevas', 'Columnas en tablas existentes', 'Otros cambios'],
           [['Addon de terceros', '29 (de 400 a 429)', '428 en total (de 4 079 a 4 507); por ejemplo 23 en '
             '`res_company` y 12 en `account_move`', 'Grupos y vistas propias'],
@@ -619,11 +575,11 @@ def resultados(documento):
 
     documento.add_heading('4.3 Defectos del addon y correcciones del plugin', level=2)
     parrafo(documento, (
-        'La **Tabla 3** reúne los defectos encontrados en el addon y la forma en que el plugin los '
-        'corrige. El método que genera el XML en el addon también lo firma, por lo que el plugin deja '
-        'que el addon termine, retira esa firma, corrige el documento y lo vuelve a firmar con el mismo '
-        'firmador y el mismo certificado.'))
-    tabla(documento, 'Defectos del addon (commit d9318da) y corrección en el plugin.',
+        "En la **Tabla 3** están los defectos que encontramos en el addon y cómo los corrige el plugin. "
+        "Aquí hubo una complicación: en el addon, el mismo método que genera el XML también lo firma. Por "
+        "eso el plugin deja que el addon termine, le quita esa firma, corrige el documento y lo vuelve a "
+        "firmar con el mismo firmador y el mismo certificado."))
+    tabla(documento, 'Defectos del addon y su corrección.',
           ['Defecto', 'Regla o efecto', 'Corrección por herencia'],
           [['XML en UTF-8 con tildes directas', 'Nubefact: 2335 «documento alterado»',
             'Bytes en ASCII con cabecera ISO-8859-1; la forma canónica no cambia'],
@@ -646,13 +602,14 @@ def resultados(documento):
 
     documento.add_heading('4.4 Validación de los comprobantes', level=2)
     parrafo(documento, (
-        'La **Figura 2** muestra el flujo de emisión. La **Tabla 4** presenta los resultados en el OSE '
-        'de demostración. En todos los documentos aceptados, el resumen que devolvió el OSE fue igual al '
-        'que generó Odoo, lo que prueba que llegó exactamente el XML firmado. El caso 2b reproduce el XML '
-        'del addon sin el plugin: es la misma factura exonerada del caso 2 y solo cambia el código del '
-        'Catálogo 05, por lo que su rechazo y la aceptación del caso 2 aíslan el efecto de la corrección.'))
-    figura(documento, 'figura2_flujo.png', 'Flujo de emisión de una factura con el plugin.')
-    tabla(documento, 'Resultados en el OSE de demostración de Nubefact.',
+        "La **Figura 2** muestra el flujo de emisión y la **Tabla 4**, lo que respondió el OSE de "
+        "demostración durante las pruebas. En todos los documentos aceptados, el resumen que devolvió el "
+        "OSE fue igual al que generó Odoo; es decir, llegó exactamente el XML que firmamos. El caso 2b es "
+        "el XML del addon sin el plugin: es la misma factura exonerada del caso 2 y solo cambia el código "
+        "del Catálogo 05. Que el 2b se rechace y el 2 se acepte muestra que la diferencia la hace esa "
+        "corrección."))
+    figura(documento, 'figura2_flujo.png', 'Flujo de emisión de una factura.')
+    tabla(documento, 'Pruebas en el OSE de Nubefact.',
           ['N.°', 'Documento', 'Lo que se prueba', 'Respuesta'],
           [['1', 'Factura F099-00000001', 'Gravada al contado', 'Aceptada (0)'],
            ['2b', 'Factura exonerada, sin el plugin', 'Código `OTH` del addon', 'Rechazada (2377)'],
@@ -674,16 +631,16 @@ def resultados(documento):
           'diciembre de 2026. Los XML y sus resúmenes están en `docs/evidencia-plugin/` y '
           '`docs/VALIDACION.md` del repositorio.')
     parrafo(documento, (
-        'La **Tabla 5** presenta el lote definitivo: 12 documentos emitidos en Odoo con el plugin y '
-        'enviados al ambiente Beta de SUNAT, que devolvió para cada uno su constancia de recepción (CDR) '
-        'con el código 0. De cada comprobante se conservan en el repositorio el XML firmado, la '
-        'constancia y la representación impresa, con el mismo número y el mismo resumen criptográfico. '
-        'El primer envío del resumen diario fue rechazado con el error 2992, porque SUNAT exige en cada '
-        'línea la base y la tasa del IGV; tras corregirlo en el plugin, el reenvío fue aceptado. Los '
-        'mismos 12 archivos, sin cambios, se validaron después en el OSE de demostración de Nubefact, '
-        'que aceptó 11 y rechazó la factura con retención con el error 3262, porque el cliente de '
-        'prueba tiene un RUC ficticio que no figura en el padrón de agentes de retención.'))
-    tabla(documento, 'Lote definitivo emitido con el plugin: respuesta de SUNAT Beta y de Nubefact.',
+        "La **Tabla 5** es el lote final: 12 documentos emitidos en Odoo con el plugin y enviados al "
+        "ambiente Beta de SUNAT, que devolvió para cada uno su constancia de recepción (CDR) con el "
+        "código 0. De cada comprobante guardamos en el repositorio el XML firmado, la constancia y el "
+        "PDF, con el mismo número y el mismo resumen. No todo salió a la primera: SUNAT rechazó el primer "
+        "envío del resumen diario con el error 2992, porque pide en cada línea la base y la tasa del IGV. "
+        "Lo corregimos en el plugin y el segundo envío fue aceptado. Después subimos esos mismos 12 "
+        "archivos, sin cambios, a Nubefact: aceptó 11 y rechazó la factura con retención con el error "
+        "3262, porque nuestro cliente de prueba tiene un RUC ficticio que no está en el padrón de "
+        "agentes de retención."))
+    tabla(documento, 'Lote final en SUNAT Beta y Nubefact.',
           ['N.°', 'Documento', 'Caso', 'SUNAT Beta', 'Nubefact'],
           [['01', 'F010-00000001', 'Factura gravada al contado', '0', '0'],
            ['02', 'F010-00000002', 'Factura exonerada (9997, VAT)', '0', '0'],
@@ -702,41 +659,41 @@ def resultados(documento):
           '4 de diciembre de 2026. 0 = aceptado; 3262 = el receptor no figura en el padrón de agentes de '
           'retención (RUC de prueba). XML, CDR, PDF y respuestas en `docs/evidencia-plugin/sunat-beta/lote3/`.')
     parrafo(documento, (
-        'La **Figura 3** muestra la representación impresa de la primera factura aceptada por SUNAT '
-        'Beta, con el código QR, el resumen criptográfico, la forma de pago y el importe en letras.'))
+        "La **Figura 3** es el PDF de la primera factura que aceptó SUNAT Beta, con el código QR, el "
+        "resumen, la forma de pago y el importe en letras."))
     figura(documento, 'figura3_pdf_F009.png',
-           'Representación impresa de la factura F009-00000001, aceptada por SUNAT Beta.', ancho_cm=12.5)
+           'PDF de la factura F009-00000001.', ancho_cm=12.5)
     parrafo(documento, (
-        'Las **Figuras 4 a 8** son capturas tomadas por el grupo en su propio despliegue y en el OSE '
-        'de demostración. La Figura 4 muestra en Odoo la factura con retención aceptada por SUNAT '
-        'Beta, con el mismo resumen criptográfico del XML; la Figura 5, el rechazo de ese mismo '
-        'archivo en Nubefact por la regla del padrón; la Figura 6, la retención y el monto neto en la '
-        'representación impresa; la Figura 7, la baja y el resumen diario aceptados con su ticket; y '
-        'la Figura 8, la factura anulada ante SUNAT por la comunicación de baja.'))
+        "Las **Figuras 4 a 8** son capturas que tomamos en nuestro despliegue y en el OSE de "
+        "demostración. En la **Figura 4** se ve en Odoo la factura con retención aceptada por SUNAT Beta, "
+        "con el mismo resumen del XML, y en la **Figura 5**, el rechazo de ese mismo archivo en Nubefact. "
+        "La **Figura 6** muestra la retención y el monto neto en el PDF; la **Figura 7**, la baja y el "
+        "resumen diario aceptados con su ticket; y la **Figura 8**, la factura anulada ante SUNAT con la "
+        "comunicación de baja."))
     figura(documento, CAPTURAS / 'odoo-02-F010-00000006-sunat.png',
-           'Pestaña SUNAT de la factura F010-00000006 en Odoo: aceptada por SUNAT Beta (CDR 0).',
+           'Factura F010-00000006 aceptada por SUNAT Beta.',
            ancho_cm=15.5)
     figura(documento, CAPTURAS / 'nubefact-06-F010-00000006-rechazada-3262.png',
-           'Respuesta de Nubefact al mismo XML de F010-00000006: error 3262 por el padrón de agentes '
-           'de retención.', ancho_cm=14)
+           'Rechazo 3262 de F010-00000006 en Nubefact.', ancho_cm=14)
     figura(documento, CAPTURAS / 'odoo-03b-F010-00000006-pdf-retencion.png',
-           'Retención del IGV, monto neto pendiente y cuota en la representación impresa de '
-           'F010-00000006.', ancho_cm=12)
+           'Retención en el PDF de F010-00000006.', ancho_cm=12)
     figura(documento, CAPTURAS / 'odoo-04-bajas-y-resumenes.png',
-           'Comunicación de baja y resumen diario aceptados por SUNAT Beta, con su ticket.',
+           'Baja y resumen diario aceptados.',
            ancho_cm=15.5)
     figura(documento, CAPTURAS / 'odoo-05-F010-00000003-anulada.png',
-           'Factura F010-00000003 anulada ante SUNAT con la comunicación de baja RA-20261204-1.',
+           'Factura F010-00000003 anulada.',
            ancho_cm=15.5)
 
     documento.add_heading('4.5 Pruebas automáticas e integración continua', level=2)
     parrafo(documento, (
-        'La **Tabla 6** resume las pruebas del plugin. Las pruebas de comprobantes generan y firman '
-        'cada caso con un certificado creado en la propia prueba y verifican la firma de forma '
-        'independiente del firmador del addon. La prueba de contrato falla si el autor del addon '
-        'cambia los métodos, parámetros o la forma del XML de los que depende el plugin. GitHub Actions '
-        'ejecuta todas las pruebas en cada cambio del repositorio.'))
-    tabla(documento, 'Pruebas automáticas del plugin.',
+        "La **Tabla 6** resume las pruebas del plugin. Las de comprobantes generan y firman cada caso con "
+        "un certificado creado dentro de la misma prueba, y verifican la firma por su cuenta, sin usar el "
+        "firmador del addon. La prueba de contrato falla si el autor del addon cambia los métodos, los "
+        "parámetros o la forma del XML de los que depende el plugin. Para comprobar que las pruebas de "
+        "verdad detectan errores, cambiamos a propósito el código 9997 por `OTH`, y fallaron justo las "
+        "dos pruebas del Catálogo 05. GitHub Actions corre todas las pruebas en cada cambio del "
+        "repositorio."))
+    tabla(documento, 'Pruebas automáticas.',
           ['Grupo', 'Cantidad', 'Qué verifican'],
           [['Lógica del XML', '7', 'Catálogo 05, contado, crédito, detracción, guía, codificación y firma'],
            ['Comprobantes', '12', 'Firma, catálogos, cuotas, detracción, retención, gratuitas, notas, '
@@ -747,30 +704,33 @@ def resultados(documento):
 
     documento.add_heading('4.6 Discusión', level=2)
     for texto in (
-        'Los resultados confirman que el defecto de codificación no estaba en la firma, sino en la '
-        'forma de escribir los bytes: al pasar a ASCII, el resumen no cambia y el OSE acepta el '
-        'documento. Del mismo modo, el contraste entre los casos 2b y 2 muestra que el código del '
-        'Catálogo 05 del addon no correspondía a lo que valida el OSE, y que la corrección en el plugin '
-        'basta para obtener la aceptación sin tocar el código del autor.',
-        'El diseño tiene un costo: el plugin depende de métodos internos del addon y firma dos veces '
-        'cada documento. Lo primero se mitiga con la prueba de contrato, que avisa si el autor cambia '
-        'esa interfaz; lo segundo cuesta milisegundos y la firma final es la única que queda en el XML. '
-        'La alternativa, copiar el método completo del addon, duplicaría código ajeno y haría perder '
-        'las correcciones del autor.',
-        'Validar en un solo lugar no basta: el OSE de demostración aceptó un resumen diario que SUNAT '
-        'Beta rechazó con el error 2992, porque SUNAT exige en cada línea la base y la tasa del IGV. '
-        'Por eso cada documento se validó con cuatro criterios independientes, y el rechazo, su causa y '
-        'su corrección se documentaron en lugar de ocultarse.',
-        'El caso inverso ocurrió con la retención del IGV: SUNAT Beta aceptó la factura y Nubefact la '
-        'rechazó con el error 3262, porque consulta el padrón de agentes de retención y el cliente de '
-        'prueba tiene un RUC ficticio. La estructura del XML es correcta; lo que el plugin no puede '
-        'comprobar por sí mismo es que la casilla «Es agente de retención» del cliente coincida con el '
-        'padrón. No se repitió con un RUC real porque el trabajo usa solo datos de prueba; validar esa '
-        'casilla contra el padrón queda como mejora.',
-        'La guía de remisión pasó del rechazo por esquema y por regla de negocio a una respuesta de '
-        'error del servidor de SUNAT, ajena al XML; por ello se presenta como validada en esquema y '
-        'firma, pero sin aceptación final. Las demás limitaciones, como el paso a producción y la '
-        'exclusión del emisor del régimen de retenciones, se documentan en el repositorio.',
+        "El error 2335 no venía de la firma, sino de cómo se escribían los bytes. El primer avance del "
+        "grupo (Alvarado Ichpas et al., 2026) ya lo había aislado con cinco archivos de prueba que "
+        "cambiaban una sola cosa a la vez: el rechazo aparecía solo cuando el XML llevaba tildes escritas "
+        "directamente. Al escribir el XML en ASCII el resumen no cambia y el OSE lo acepta; la diferencia "
+        "es que ahora lo hace el plugin, sin tocar el addon. Del mismo modo, comparar los casos 2b y 2 "
+        "muestra que el código del Catálogo 05 del addon no era el que valida el OSE, y que basta "
+        "corregirlo en el plugin.",
+        "Esta forma de trabajar tiene un costo. El plugin depende de métodos internos del addon y firma "
+        "dos veces cada documento. Para lo primero está la prueba de contrato, que avisa si el autor "
+        "cambia esos métodos; lo segundo cuesta milisegundos y la única firma que queda en el XML es la "
+        "última. La otra opción, copiar el método completo del addon, nos habría dejado con código ajeno "
+        "duplicado y sin las correcciones futuras del autor.",
+        "También vimos que validar en un solo lugar no basta. Nubefact aceptó un resumen diario que SUNAT "
+        "Beta rechazó con el error 2992, porque SUNAT exige en cada línea la base y la tasa del IGV. Por "
+        "eso usamos cuatro criterios, y el rechazo, su causa y la corrección quedaron documentados en el "
+        "repositorio.",
+        "Con la retención pasó al revés: SUNAT Beta aceptó la factura y Nubefact la rechazó con el error "
+        "3262, porque consulta el padrón de agentes de retención y nuestro cliente de prueba tiene un RUC "
+        "ficticio. El XML está bien armado; lo que el plugin no puede comprobar por sí solo es que la "
+        "casilla «Es agente de retención» del cliente coincida con el padrón. No lo repetimos con un RUC "
+        "real porque en este trabajo usamos solo datos de prueba. Validar esa casilla contra el padrón "
+        "queda como mejora.",
+        "La guía de remisión no la pudimos cerrar. Primero fallaba por el esquema y por reglas de "
+        "negocio; después de corregirla, la respuesta pasó a ser un error del servidor de SUNAT (5000), "
+        "que no depende del XML. Por eso la presentamos como validada en esquema y firma, pero sin "
+        "aceptación final. Otras limitaciones, como el paso a producción o que no se considera si el "
+        "emisor está excluido del régimen de retenciones, están documentadas en el repositorio.",
     ):
         parrafo(documento, texto)
 
@@ -778,28 +738,32 @@ def resultados(documento):
 def conclusiones(documento):
     capitulo(documento, 'V. CONCLUSIONES')
     vinetas(documento, [
-        'El despliegue de Odoo 18 con el addon se reproduce desde una copia limpia con un solo comando, '
-        'con versiones fijas y sin claves por defecto.',
-        'El análisis del addon identificó defectos reales frente a las reglas de SUNAT, confirmados con '
-        'pruebas y con las respuestas del OSE.',
-        'El plugin corrigió esos defectos por herencia, sin modificar el código de Odoo ni el del addon, '
-        'lo que muestra en la práctica la extensión de un núcleo monolítico mediante plugins.',
-        'Los comprobantes generados con el plugin, incluidas la comunicación de baja y el resumen '
-        'diario, fueron aceptados por SUNAT Beta y por el OSE de demostración, con el mismo resumen '
-        'criptográfico que muestra Odoo.',
-        'Las pruebas automáticas, ejecutadas en integración continua, verifican las correcciones y '
-        'detectan cambios en el addon que podrían anularlas.',
+        "El despliegue de Odoo 18 con el addon se levanta desde una copia limpia con un solo comando, "
+        "con versiones fijas y sin claves por defecto.",
+        "Al comparar el addon con las reglas de SUNAT encontramos defectos reales, y cada uno lo "
+        "confirmamos con pruebas o con la respuesta del OSE.",
+        "El plugin corrigió esos defectos por herencia, sin cambiar el código de Odoo ni el del addon; "
+        "eso es, en la práctica, extender un núcleo monolítico con plugins.",
+        "Los comprobantes generados con el plugin, incluidas la comunicación de baja y el resumen "
+        "diario, fueron aceptados por SUNAT Beta con el mismo resumen criptográfico que muestra Odoo. En "
+        "Nubefact solo se rechazó la factura con retención, por una regla que depende de los datos del "
+        "cliente y no del XML.",
+        "Las pruebas automáticas revisan las correcciones en cada cambio del repositorio y avisan si una "
+        "actualización del addon las rompe.",
     ])
 
 
 def recomendaciones(documento):
     capitulo(documento, 'VI. RECOMENDACIONES')
     vinetas(documento, [
-        'Ejecutar `bash scripts/probar_plugin.sh` antes de actualizar el submódulo del addon.',
-        'Proponer al autor del addon las correcciones del Catálogo 05 y de la codificación del XML.',
-        'Probar el envío de la guía de remisión con credenciales reales de la interfaz de guías de SUNAT.',
-        'Para producción, obtener un certificado de una entidad acreditada, usar la clave SOL de la '
-        'empresa y cambiar el ambiente en los ajustes.',
+        "Correr `bash scripts/probar_plugin.sh` antes de actualizar el submódulo del addon.",
+        "Proponer al autor del addon las correcciones del Catálogo 05 y de la codificación del XML, para "
+        "que no dependan solo de nuestro plugin.",
+        "Marcar a un cliente como agente de retención solo después de revisar que figure en el padrón de "
+        "SUNAT.",
+        "Probar el envío de la guía de remisión con credenciales reales de la interfaz de guías de SUNAT.",
+        "Para pasar a producción, conseguir un certificado de una entidad acreditada, usar la clave SOL "
+        "de la empresa y cambiar el ambiente en los ajustes.",
     ])
 
 
@@ -846,7 +810,7 @@ def referencias(documento):
 def anexos(documento):
     capitulo(documento, 'ANEXOS')
     documento.add_heading('Anexo A. Estructura del repositorio', level=2)
-    tabla(documento, 'Carpetas principales del repositorio.',
+    tabla(documento, 'Carpetas del repositorio.',
           ['Ruta', 'Contenido'],
           [['`docker-compose.yml`, `.env.example`, `config/`', 'Despliegue y arranque'],
            ['`addons/l10n_pe_edi_unas/`', 'Plugin del equipo: modelos, vistas, reporte y pruebas'],
@@ -865,7 +829,7 @@ def anexos(documento):
         'bash scripts/probar_plugin.sh',
     ])
     documento.add_heading('Anexo C. Incidencias principales', level=2)
-    tabla(documento, 'Incidencias principales del proyecto y su solución.',
+    tabla(documento, 'Incidencias principales.',
           ['Incidencia', 'Causa', 'Solución'],
           [['Nubefact 2335', 'Tildes en UTF-8 en el XML del addon', 'XML en ASCII desde el plugin'],
            ['Nubefact 2377', 'Código `OTH` del Catálogo 05', 'Corrección del Catálogo 05'],
