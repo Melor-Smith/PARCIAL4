@@ -453,6 +453,14 @@ def introduccion(documento):
         'pueda comprobarse de forma independiente. Editar directamente el código ajeno resuelve el '
         'síntoma, pero la corrección se pierde en la siguiente actualización y no se puede distinguir '
         'lo propio de lo ajeno.',
+        'Este informe presenta la versión final del trabajo. Un primer avance del grupo (Alvarado Ichpas '
+        'et al., 2026), preparado por Salazar Ramos, instaló el addon en el despliegue, configuró los '
+        'permisos y un certificado de prueba, y logró que la factura F001-00000008 fuera aceptada por '
+        'SUNAT Beta y por el operador de demostración de Nubefact. Para ello modificó una línea del '
+        'código del addon y dejó registradas como limitaciones el código del Catálogo 05, la venta al '
+        'crédito, la detracción y las bajas. La versión final parte de ese avance y resuelve esas '
+        'limitaciones con un plugin propio, sin modificar el addon; el primer avance se conserva en '
+        '`docs/v1/` del repositorio.',
         'El trabajo se justifica porque muestra, sobre un caso real, el valor de la arquitectura de '
         'plugins: el addon de terceros y el módulo del equipo conviven como capas independientes, cada '
         'una con su origen, su licencia y sus pruebas. Además, cada corrección se respalda con la '
@@ -798,6 +806,10 @@ def recomendaciones(documento):
 def referencias(documento):
     capitulo(documento, 'VII. REFERENCIAS')
     entradas = [
+        'Alvarado Ichpas, B. J., Herrera Isidro, F. A., Salazar Ramos, J. A., y Yanac Osorio, M. S. '
+        '(2026). *Arquitectura plugin: facturación electrónica SUNAT en Odoo 18 con el addon '
+        'l10n_pe_accounting_pro. Guía paso a paso con pruebas en SUNAT Beta y Nubefact* [Documento '
+        'inédito, primer avance del Parcial 4]. Universidad Nacional Agraria de la Selva.',
         'Designweblp. (s. f.). *l10n_pe_accounting_pro* (Versión 18.0, commit d9318da) [Software]. '
         'GitHub. https://github.com/luissalvador1987/l10n_pe_accounting_pro',
         'Docker Inc. (2024). *Docker Compose overview*. https://docs.docker.com/compose/',

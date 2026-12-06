@@ -13,15 +13,15 @@ Curso: Arquitectura de Software – UNAS
 ## Repositorios y aportes
 El trabajo tiene dos versiones con la misma historia de commits:
 
-| Versión | Repositorio | Contenido |
+| Versión | Dónde está | Contenido |
 |---|---|---|
-| v1 | `github.com/larzyor/odoo-despliegue-unas` (rama `parcial-4`) | Despliegue del Parcial 3 y primera integración del addon SUNAT (parche de tildes con script) |
-| v2 | `github.com/Melor-Smith/PARCIAL4` | v1 + plugin propio `l10n_pe_edi_unas`, despliegue reproducible, pruebas, validación y documentación |
+| v1, primer avance | Rama `parcial-4` de `github.com/larzyor/odoo-despliegue-unas` y guía en PDF en [`docs/v1/`](docs/v1/README.md) | Despliegue del Parcial 3 y primera integración del addon SUNAT (parche de tildes con script); una factura aceptada |
+| v2, trabajo final | Rama `main` de `github.com/larzyor/odoo-despliegue-unas` y de `github.com/Melor-Smith/PARCIAL4` (mismo contenido); informe en [`docs/informe/`](docs/informe/README.md) | v1 + plugin propio `l10n_pe_edi_unas`, despliegue reproducible, pruebas, validación y documentación |
 
 | Integrante | Aporte |
 |---|---|
 | Salazar Ramos, Jhordy Antonio | Parcial 3 (Docker y WSL); v1 del Parcial 4: instalación del addon, corrección de tildes para Nubefact, guía en PDF y validación de F001-00000008 en SUNAT Beta y Nubefact |
-| Yanac Osorio, Melor Smith | v2 del Parcial 4: plugin `l10n_pe_edi_unas`, despliegue reproducible, validación en Nubefact (lotes 1 y 2), pruebas automáticas, integración continua y documentación |
+| Yanac Osorio, Melor Smith | v2 del Parcial 4: plugin `l10n_pe_edi_unas`, despliegue reproducible, validación en Nubefact y SUNAT Beta (lotes 1 a 3), pruebas automáticas, integración continua, documentación e informe técnico |
 | Alvarado Ichpas, Benny Joshua | *(por completar por el integrante, con su propio commit)* |
 | Herrera Isidro, Franco Andre | *(por completar por el integrante, con su propio commit)* |
 
