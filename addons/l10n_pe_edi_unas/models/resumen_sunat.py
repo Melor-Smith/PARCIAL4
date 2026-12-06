@@ -103,7 +103,9 @@ class ResumenSunat(models.Model):
         if not secuencia.date_range_ids.filtered(lambda rango: rango.date_from == dia and rango.date_to == dia):
             self.env['ir.sequence.date_range'].sudo().create({
                 'sequence_id': secuencia.id, 'date_from': dia, 'date_to': dia, 'number_next': 1})
-        return secuencia.next_by_id(sequence_date=dia)
+        # La fecha del prefijo (RA-AAAAMMDD-) también es la de Lima: sin ir_sequence_date, Odoo usa
+        # la fecha UTC, que de 19:00 a 24:00 en Lima ya es el día siguiente.
+        return secuencia.with_context(ir_sequence_date=dia).next_by_id(sequence_date=dia)
 
     def _validar_plazo(self):
         """SUNAT recibe la Comunicación de Baja y el Resumen Diario hasta el séptimo día

@@ -837,11 +837,12 @@ def anexos(documento):
            ['Nubefact 0306 y 3437', 'Guía fuera del esquema y sin hora de emisión', 'Formato GRE 2.0'],
            ['SUNAT Beta 2992', 'Resumen diario sin base ni tasa del IGV por línea', 'Se agregan en el resumen'],
            ['Nubefact 3262', 'Cliente con retención que no está en el padrón (RUC de prueba)', 'Se documenta como limitación'],
+           ['Pruebas fallaban de noche', 'La secuencia de bajas usaba la fecha UTC', 'Se le pasa la fecha de Lima'],
            ['`$\'\\r\'` al ejecutar scripts', 'Saltos de línea CRLF en Windows', '`.gitattributes` con LF'],
            ['PDF sin estilos', 'wkhtmltopdf no hallaba los estilos dentro del contenedor', '`report.url`'],
            ['Empresa reemplazada por otra', 'Autocompletado de Odoo', 'Se desinstala `partner_autocomplete`']],
           [4, 6, 6],
-          'Nota. La lista completa, con 40 incidencias, está en `docs/INCIDENCIAS.md`.')
+          'Nota. La lista completa, con 41 incidencias, está en `docs/INCIDENCIAS.md`.')
 
 
 def modo_actual(documento):
